@@ -18,9 +18,9 @@ Install: this folder is `addons/legendkeeper/` in Koldron's data folder (see Kol
 | Lore in global search (Rust FTS5) | `search.setEntries` + `preview` page |
 | Svelte views and pure helpers (`tree`, `maps`, `timeline`, `calendar`, `boards`, `highlights`, `icons`, with tests) | plain JS modules, tests kept (Vitest) |
 
-## Open points (needs a Koldron core hook or a decision)
+## Koldron hooks used
 
-- Per campaign: addon pages don't know Koldron's campaigns (only the background page hears the open campaign id), so keys are per world, not per campaign, unless a core hook is added.
-- Home card of pinned pages: Koldron has no Home contribution point.
-- Open in LegendKeeper ↗: no addon call opens an external link.
-- Player display / GM-secret stripping: no addon hook; left out.
+- Per campaign: `campaigns.list` (`campaigns:read`) lists the campaigns in the Integrations panel; each campaign's key is the secret `key-<campaignId>`. The Library tab is app-wide, so the reader picks the campaign, and its state carries the campaign id.
+- Home widget of pinned pages: manifest `home`, context `{ campaign, width }`, `ui.openLibrary` to open a page in the reader.
+- Open in LegendKeeper ↗: `ui.openExternal` (`links:app.legendkeeper.com`).
+- GM secrets and hidden pages are shown (with an Admin key). Koldron has no player display, so nothing is stripped.
