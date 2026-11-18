@@ -1,0 +1,8 @@
+{
+  "api": 1,
+  "id": "legendkeeper",
+  "name": "LegendKeeper",
+  "version": "0.1.0",
+  "license": "MPL-2.0",
+  "permissions": ["secrets", "search", "net:www.legendkeeper.com", "net:assets.legendkeeper.com", "net:tiles.legendkeeper.com"]
+}
