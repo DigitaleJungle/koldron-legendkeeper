@@ -9,7 +9,7 @@ const MAX_TAGS = 50;
 const MAX_TAG = 100;
 const MAX_NAME = 500;
 const MAX_ENTRIES = 50_000;
-const MAX_TOTAL_TEXT = 40_000_000;
+const MAX_TOTAL_BYTES = 45_000_000;
 // The fields that hold what a reader sees: text runs, titles, keys, names, dates, board text.
 const TEXT_FIELDS = new Set(["text", "title", "key", "name", "formattedStart", "formattedEnd"]);
 
@@ -53,17 +53,20 @@ export function searchEntry(campaign, page) {
   };
 }
 
-/** The entries to send: at most Koldron's count, and their text shortened alike when all of it together would pass
- *  `budget` characters (Koldron refuses the whole list past 50 MB; the budget leaves room for names and characters
- *  that take more than one byte). */
-export function withinLimits(entries, budget = MAX_TOTAL_TEXT) {
+const bytes = (s) => new TextEncoder().encode(s ?? "").length;
+
+/** The entries to send: at most Koldron's count, and their text shortened by the same factor when their text and
+ *  summaries together would pass `budget` bytes, measured in UTF-8 as Koldron does (it refuses the whole list past
+ *  50 MB; the budget leaves room for ids, names and tags). */
+export function withinLimits(entries, budget = MAX_TOTAL_BYTES) {
   // shortcut: past Koldron's 50,000 entries the rest are left out; split a world's search per campaign screen if a
   // DM ever has that many pages.
   const kept = entries.slice(0, MAX_ENTRIES);
-  const total = kept.reduce((n, e) => n + e.text.length, 0);
+  const total = kept.reduce((n, e) => n + bytes(e.text) + bytes(e.summary), 0);
   if (total <= budget) return kept;
-  const share = Math.floor(budget / kept.length);
-  return kept.map((e) => (e.text.length > share ? { ...e, text: clip(e.text, share) } : e));
+  const factor = budget / total;
+  // Characters kept in proportion; the bytes shrink by at least as much, as every character keeps its size.
+  return kept.map((e) => ({ ...e, text: clip(e.text, Math.floor([...e.text].length * factor)), summary: clip(e.summary ?? "", Math.floor([...(e.summary ?? "")].length * factor)) }));
 }
 
 /** Sends the entries of every campaign with a key to Koldron's search (one whose key went missing has none: its

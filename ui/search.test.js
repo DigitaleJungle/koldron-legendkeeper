@@ -44,9 +44,13 @@ describe("search entries", () => {
     expect(sent[0].map((e) => e.id)).toEqual(["a:p1", "b:p2", "b:p3"]);
   });
 
-  it("shorten every text alike when all of it would pass Koldron's limit", () => {
-    const entries = [{ id: "1", text: "a".repeat(80) }, { id: "2", text: "b".repeat(10) }, { id: "3", text: "c".repeat(60) }];
-    expect(withinLimits(entries, 1000).map((e) => e.text.length)).toEqual([80, 10, 60]); // under the budget: as they are
-    expect(withinLimits(entries, 90).map((e) => e.text.length)).toEqual([30, 10, 30]);
+  it("shorten every text by the same factor when all of it would pass Koldron's limit, counted in bytes", () => {
+    const entries = [{ id: "1", text: "a".repeat(80), summary: "" }, { id: "2", text: "b".repeat(20), summary: "" }];
+    expect(withinLimits(entries, 1000).map((e) => e.text.length)).toEqual([80, 20]); // under the budget: as they are
+    expect(withinLimits(entries, 50).map((e) => e.text.length)).toEqual([40, 10]);
+    // Greek takes two bytes a character: 100 characters are 200 bytes, so half the characters go for a 100-byte budget.
+    const greek = [{ id: "g", text: "λ".repeat(100), summary: "" }];
+    const [kept] = withinLimits(greek, 100);
+    expect(new TextEncoder().encode(kept.text).length).toBeLessThanOrEqual(100);
   });
 });
