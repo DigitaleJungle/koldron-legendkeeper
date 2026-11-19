@@ -33,16 +33,17 @@ export async function clearCache(call, campaign) {
 }
 
 /** Saves checked keys (`added`: `[{ campaign, key, world }]`, `world` as found by `worldOf`) and removes keys
- *  (`removed`: campaign ids). Each campaign's key, downloads and world are saved together before the next, so a
- *  failure part way leaves every campaign either as it was or fully changed. */
+ *  (`removed`: campaign ids). Each campaign's key and world are saved together before the next, so a failure part
+ *  way never leaves a key with another world's record. */
 export async function applyKeys(call, added, removed) {
   let data = await loadData(call); // the latest: another page may have saved since the panel opened
   for (const { campaign, key, world } of added) {
     await call("secrets.set", keyName(campaign), key);
     const linked = linkWorld(data.worlds[campaign], world);
-    if (linked.clear) await clearCache(call, campaign);
     data = { ...data, worlds: { ...data.worlds, [campaign]: linked.world } };
     await call("storage.set", data);
+    // Last: pages a failed delete leaves behind are harmless, as a sync drops pages its world doesn't have.
+    if (linked.clear) await clearCache(call, campaign);
   }
   for (const campaign of removed) {
     await call("secrets.delete", keyName(campaign));

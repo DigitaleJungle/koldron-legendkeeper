@@ -16,8 +16,9 @@ describe("linked worlds", () => {
 });
 
 describe("saving keys", () => {
-  /** A fake Koldron: storage, secrets and files, with `secrets.set` failing for the campaigns in `refuse`. */
-  function fake(stored, refuse = []) {
+  /** A fake Koldron: storage, secrets and files, with `secrets.set` failing for the campaigns in `refuse`, and
+   *  `storage.deleteFile` failing with `locked`. */
+  function fake(stored, refuse = [], locked = false) {
     const state = { stored, secrets: {}, files: ["a.page.1.json", "a-2.page.1.json", "b.tree.json"] };
     const call = async (name, ...args) => {
       if (name === "storage.get") return state.stored;
@@ -28,6 +29,7 @@ describe("saving keys", () => {
       }
       if (name === "secrets.delete") return void delete state.secrets[args[0]];
       if (name === "storage.listFiles") return state.files.map((n) => ({ name: n }));
+      if (name === "storage.deleteFile" && locked) throw new Error("file locked");
       if (name === "storage.deleteFile") return void (state.files = state.files.filter((n) => n !== args[0]));
       throw new Error(name);
     };
@@ -44,6 +46,13 @@ describe("saving keys", () => {
     expect(state.secrets).toEqual({ "key-a": "ka" });
     expect(state.stored.worlds.a).toEqual({ projectId: "new", name: "New", syncedAt: null, homeId: null });
     expect(state.files).toEqual(["a-2.page.1.json", "b.tree.json"]); // only a's old world went, not a-2's
+  });
+
+  it("keeps a new key and its world together when old pages can't be deleted", async () => {
+    const { state, call } = fake({ worlds: { a: { projectId: "old", name: "Old", syncedAt: 1, homeId: null } } }, [], true);
+    await expect(applyKeys(call, [{ campaign: "a", key: "ka", world: { projectId: "new", name: "New" } }], [])).rejects.toThrow("file locked");
+    expect(state.secrets).toEqual({ "key-a": "ka" });
+    expect(state.stored.worlds.a.projectId).toBe("new");
   });
 
   it("removes a key with its downloads and world", async () => {
