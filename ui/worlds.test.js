@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { applyKeys, linkWorld, unlink } from "./worlds.js";
+import { applyKeys, linkWorld, unlink, updateData } from "./worlds.js";
+
+describe("updating saved data", () => {
+  it("runs changes one after another, so neither undoes the other", async () => {
+    let stored = { worlds: { c: { syncedAt: null } } };
+    const call = async (name, value) => {
+      await new Promise((done) => setTimeout(done, 1)); // every call takes a moment, so unordered changes would overlap
+      if (name === "storage.get") return structuredClone(stored);
+      if (name === "storage.set") stored = value;
+    };
+    await Promise.all([
+      updateData(call, (d) => (d.worlds.c.syncedAt = 5)),
+      updateData(call, (d) => (d.lastPage = { c: "mill" })),
+    ]);
+    expect([stored.worlds.c.syncedAt, stored.lastPage]).toEqual([5, { c: "mill" }]);
+  });
+});
 
 describe("linked worlds", () => {
   it("keeps the sync of the same world and starts afresh for another", () => {

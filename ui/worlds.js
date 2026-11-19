@@ -10,6 +10,19 @@ export async function loadData(call) {
   return { ...emptyData(), ...((await call("storage.get")) ?? {}) };
 }
 
+let updating = Promise.resolve();
+/** Reads the saved data, lets `change` edit it, and saves it; changes from one page run one after another, so one
+ *  never writes back a copy older than another's. */
+export function updateData(call, change) {
+  const run = updating.then(async () => {
+    const data = await loadData(call);
+    change(data);
+    await call("storage.set", data);
+  });
+  updating = run.catch(() => {});
+  return run;
+}
+
 /** The world to save for a key that reached `found` (`{ projectId, name }`), after `before` (or none). Another
  *  world than before starts afresh, and its old downloads must go (`clear`). */
 export function linkWorld(before, found) {

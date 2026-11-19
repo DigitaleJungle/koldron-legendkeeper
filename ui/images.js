@@ -30,15 +30,25 @@ export function imageFile(campaign, address) {
   return { name: `${campaign}.img.${hash(address)}.${ext}`, type: TYPES[ext] };
 }
 
+/** One blob: URL per picture file for as long as the page is open, so drawing a page again doesn't copy it again. */
+const shown = new Map();
+
 /** The picture at `address` as a blob: URL, downloaded the first time; null when it can't be shown. */
 // shortcut: a picture replaced in LegendKeeper leaves its old file behind; Remove (or a key for another world) clears them.
-export async function imageUrl(call, campaign, address) {
+export function imageUrl(call, campaign, address) {
   const file = imageFile(campaign, address);
-  if (!file) return null;
-  let bytes = await call("storage.getFile", file.name);
-  if (!bytes) {
-    bytes = await call("net.fetch", address);
-    await call("storage.putFile", file.name, bytes.slice(0));
+  if (!file) return Promise.resolve(null);
+  if (!shown.has(file.name)) {
+    const url = (async () => {
+      let bytes = await call("storage.getFile", file.name);
+      if (!bytes) {
+        bytes = await call("net.fetch", address);
+        await call("storage.putFile", file.name, bytes.slice(0));
+      }
+      return URL.createObjectURL(new Blob([bytes], { type: file.type }));
+    })();
+    shown.set(file.name, url);
+    url.catch(() => shown.delete(file.name)); // a failed download is tried again next time
   }
-  return URL.createObjectURL(new Blob([bytes], { type: file.type }));
+  return shown.get(file.name);
 }

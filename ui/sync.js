@@ -7,7 +7,7 @@
 //   <campaign>.page.<id>.json   one page: { updatedAt, resource, blocks, maps, timelines, boards }
 // `call` is koldron.js's, passed in so this runs in tests.
 import { all, get } from "./api.js";
-import { keyName, loadData } from "./worlds.js";
+import { keyName, loadData, updateData } from "./worlds.js";
 
 const INDEX_EVERY = 25; // pages fetched between index saves, so a cancelled sync keeps most of what it got
 
@@ -143,12 +143,10 @@ async function connection(call, campaign, cancel) {
 }
 
 /** Saves the world's new details on top of the latest saved data (another page may have saved since). */
-async function saveWorld(call, campaign, changes) {
-  const data = await loadData(call);
-  if (!data.worlds[campaign]) return; // the key was removed meanwhile
-  data.worlds[campaign] = { ...data.worlds[campaign], ...changes };
-  await call("storage.set", data);
-}
+const saveWorld = (call, campaign, changes) =>
+  updateData(call, (data) => {
+    if (data.worlds[campaign]) data.worlds[campaign] = { ...data.worlds[campaign], ...changes }; // unless the key was removed meanwhile
+  });
 
 /** Downloads the pages that changed since the last sync, and drops the ones gone from LegendKeeper. `onProgress`
  *  hears `{ stage: "tree" | "pages", done, total }`; setting `cancel.cancelled` stops it at the next request. A

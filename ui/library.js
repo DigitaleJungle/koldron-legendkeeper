@@ -2,7 +2,7 @@
 // (`ui.navigate`): `c=<campaign>&p=<page>&t=<tab>`, so Back and Forward step through pages and tabs. It reads the
 // copy downloaded with Refresh all (sync.js), and asks LegendKeeper whether an opened page changed.
 import { call, onContext, useTheme } from "./koldron.js";
-import { keyName, loadData } from "./worlds.js";
+import { keyName, loadData, updateData } from "./worlds.js";
 import { checkPage, indexFile, pageFile, readJson, syncWorld, treeFile } from "./sync.js";
 import { ancestors, buildTree, matching, startPage } from "./tree.js";
 import { select } from "./collection.js";
@@ -179,6 +179,7 @@ function renderPage() {
   const documents = [...(current.resource.documents ?? [])].sort(byRank);
   const doc = documents.find((d) => d.id === place.t) ?? documents[0];
   if (documents.length > 1) {
+    const hadFocus = tabs.contains(document.activeElement); // drawn again below: keep the focus on the tabs
     tabs.hidden = false;
     tabs.replaceChildren(
       ...documents.map((d) => {
@@ -194,11 +195,12 @@ function renderPage() {
           const to = { ArrowRight: (at + 1) % n, ArrowLeft: (at - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
           if (to === undefined) return;
           e.preventDefault();
-          go({ ...place, t: documents[to].id }).then(() => $(`tab-${documents[to].id}`)?.focus());
+          go({ ...place, t: documents[to].id });
         };
         return tab;
       }),
     );
+    if (hadFocus) $(`tab-${doc.id}`)?.focus();
   }
   page.classList.toggle("hatched", !!doc?.isHidden);
   if (documents.length > 1) page.setAttribute("role", "tabpanel");
@@ -233,35 +235,36 @@ async function loadWorld() {
   links = index ? Object.fromEntries(Object.entries(index).map(([id, e]) => [id, e.links ?? []])) : null;
 }
 
-let shownPage = null; // the page `current` belongs to, so a slow load can't show an older page
+let shownPage = null; // the page asked for last, so a slow load can't show an older page
+let remembered = null;
 async function showPage() {
-  const [c, p] = [campaign, place.p];
+  const [c, p, t] = [campaign, place.p, place.t];
+  const key = `${c}/${p}`;
   for (const a of p ? ancestors(tree, p) : []) expanded.add(a.id);
   renderTree();
-  if (shownPage !== `${c}/${p}`) {
-    shownPage = `${c}/${p}`;
-    current = p ? await readJson(call, pageFile(c, p)) : null;
+  const opened = shownPage !== key;
+  if (opened) {
+    shownPage = key;
+    current = null;
+    renderPage();
+    const page = p ? await readJson(call, pageFile(c, p)) : null;
+    if (shownPage !== key) return;
+    current = page;
   }
   renderPage();
   if (!p) return;
-  rememberPage(c, p, place.t);
-  // Then ask LegendKeeper whether it changed (one request). Offline, or on any failure, the downloaded copy stays.
-  if (!navigator.onLine || syncing) return;
+  if (remembered !== `${key}/${t}`) {
+    remembered = `${key}/${t}`;
+    updateData(call, (data) => (data.lastPage = { ...data.lastPage, [c]: t ? `${p}/${t}` : p })).catch(() => {}); // not remembered; the reader still works
+  }
+  // A page just opened: ask LegendKeeper whether it changed (one request). Offline, or on any failure, the
+  // downloaded copy stays.
+  if (!opened || !navigator.onLine || syncing) return;
   const newer = await checkPage(call, c, p).catch(() => null);
-  if (newer && shownPage === `${c}/${p}`) {
+  if (newer && shownPage === key) {
     current = newer;
     await loadWorld();
     renderPage();
-  }
-}
-
-async function rememberPage(c, p, t) {
-  try {
-    const data = await loadData(call);
-    data.lastPage = { ...data.lastPage, [c]: t ? `${p}/${t}` : p };
-    await call("storage.set", data);
-  } catch {
-    // not remembered; the reader still works
   }
 }
 
