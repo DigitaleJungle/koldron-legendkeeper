@@ -7,7 +7,7 @@
 // Online the map loads in tiles (only the pieces in view), fetched through Koldron as the page's policy blocks remote
 // images; meanwhile the whole image is downloaded and kept for offline use. Offline, or when tiles fail, the kept
 // image is shown.
-import { imageUrl } from "./images.js";
+import { imageUrl, keepImage } from "./images.js";
 import { dashArray, iconChar, labelSize, mapLink, nativeZoom, safeColor, shownAs, textElement, tileTemplate, visibility, visibleAt } from "./maps.js";
 
 // LegendKeeper's own defaults for a feature without a colour.
@@ -254,7 +254,7 @@ export function renderMap(container, { call, campaign, map, view, onView }) {
         layer.addTo(m);
         // Kept for offline use; nothing waits for it. shortcut: a map image over 50 MB can't be kept (storage.putFile's
         // limit), so it shows online only; split it in LegendKeeper or ask Koldron for a bigger limit if that's common.
-        if (image.url) imageUrl(call, campaign, image.url).catch(() => {});
+        if (image.url) keepImage(call, campaign, image.url).catch(() => {});
       } else {
         await showImage();
         if (!live) return;

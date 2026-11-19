@@ -30,6 +30,26 @@ export function imageFile(campaign, address) {
   return { name: `${campaign}.img.${hash(address)}.${ext}`, type: TYPES[ext] };
 }
 
+/** Pictures already kept, or that couldn't be (too big for storage.putFile), this session: not fetched again. */
+const kept = new Set();
+
+/** Downloads and keeps the picture at `address` for offline use, without reading or showing it; does nothing when
+ *  it's already kept, or when keeping it failed before this session. */
+export async function keepImage(call, campaign, address) {
+  const file = imageFile(campaign, address);
+  if (!file || kept.has(file.name)) return;
+  kept.add(file.name);
+  let bytes;
+  try {
+    if ((await call("storage.listFiles")).some((f) => f.name === file.name)) return;
+    bytes = await call("net.fetch", address);
+  } catch (e) {
+    kept.delete(file.name); // offline or a network error: try again next time
+    throw e;
+  }
+  await call("storage.putFile", file.name, bytes); // a refusal (too big) stays marked: not downloaded again this session
+}
+
 /** One blob: URL per picture file for as long as the page is open, so drawing a page again doesn't copy it again. */
 const shown = new Map();
 

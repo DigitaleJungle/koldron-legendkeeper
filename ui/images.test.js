@@ -1,5 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { imageFile } from "./images.js";
+import { imageFile, keepImage } from "./images.js";
+
+describe("keeping a map image", () => {
+  it("downloads once, skips one already kept, retries after a network error, not after a refused save", async () => {
+    const calls = [];
+    let net = "fail";
+    const call = async (name, ...args) => {
+      calls.push(name);
+      if (name === "storage.listFiles") return [{ name: imageFile("c", "https://assets.legendkeeper.com/kept.jpg").name }];
+      if (name === "net.fetch") {
+        if (net === "fail") throw new Error("offline");
+        return new ArrayBuffer(4);
+      }
+      if (name === "storage.putFile") throw new Error("too big");
+    };
+    await keepImage(call, "c", "https://assets.legendkeeper.com/kept.jpg");
+    expect(calls).toEqual(["storage.listFiles"]);
+
+    await expect(keepImage(call, "c", "https://assets.legendkeeper.com/big.jpg")).rejects.toThrow("offline");
+    net = "ok";
+    await expect(keepImage(call, "c", "https://assets.legendkeeper.com/big.jpg")).rejects.toThrow("too big");
+    calls.length = 0;
+    await keepImage(call, "c", "https://assets.legendkeeper.com/big.jpg");
+    expect(calls).toEqual([]);
+  });
+});
 
 describe("pictures", () => {
   it("keeps only pictures from LegendKeeper's own host, under a stable name", () => {
