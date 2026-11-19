@@ -15,6 +15,7 @@
   ],
   "settings": {
     "section": "integrations",
-    "entry": "ui/integrations.html"
+    "entry": "ui/integrations.html",
+    "label": "LegendKeeper"
   }
 }
