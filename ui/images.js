@@ -63,7 +63,8 @@ export function imageUrl(call, campaign, address) {
       let bytes = await call("storage.getFile", file.name);
       if (!bytes) {
         bytes = await call("net.fetch", address);
-        await call("storage.putFile", file.name, bytes.slice(0));
+        // Shown either way; one too big to keep (storage.putFile's 50 MB) just isn't there offline.
+        await call("storage.putFile", file.name, bytes.slice(0)).catch(() => {});
       }
       return URL.createObjectURL(new Blob([bytes], { type: file.type }));
     })();
