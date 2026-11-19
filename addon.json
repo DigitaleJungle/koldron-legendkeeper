@@ -2,7 +2,7 @@
   "api": 1,
   "id": "legendkeeper",
   "name": "LegendKeeper",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MPL-2.0",
   "permissions": [
     "secrets",
@@ -17,9 +17,10 @@
     "entry": "ui/integrations.html",
     "label": "LegendKeeper"
   },
-  "library": {
+  "campaign": {
     "label": "LegendKeeper",
-    "entry": "ui/library.html",
+    "icon": "world",
+    "entry": "ui/reader.html",
     "sidebar": true
   }
 }

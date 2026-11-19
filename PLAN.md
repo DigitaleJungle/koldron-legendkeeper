@@ -47,10 +47,14 @@ Module `ui/sync.js` (done, 0.3.0), called from the reader's page. No worker: the
 - Progress (stage, done, total) and Cancel. A cancelled or failed sync keeps the pages it got.
 - Tests: change detection, template filtering, links, a full sync and a cancelled one against a fake LegendKeeper, and `checkPage`. Page pictures move to Phase 3, where they're shown.
 
-## Phase 3: Reader (Library tab)
+## Phase 3: Reader (campaign screen)
 
-Manifest: `"library": { "label": "LegendKeeper", "entry": "ui/library.html", "sidebar": true }`.
-- State (`ui.navigate`): `c=<campaignId>&p=<pageId>&t=<tabId>`. Without a campaign, a picker of the campaigns with a key. With one but no page: the last page read, else the world's home page, else the first top-level page.
+LegendKeeper is campaign based: the reader is a screen in the campaign's sidebar (Koldron's `campaign` manifest entry, added to the core in Koldron 0.7.3 for this), not a Library tab.
+
+Manifest: `"campaign": { "label": "LegendKeeper", "icon": "world", "entry": "ui/reader.html", "sidebar": true }`.
+- The campaign comes from the page's context. Without a key for it, the screen says to add one in Settings → Integrations → LegendKeeper.
+- State (`ui.navigate`): `p=<pageId>&t=<tabId>`. Without a page: the last page read, else the world's home page, else the first top-level page.
+- Koldron's campaign header has the button that hides the page tree (`sidebar: true`).
 - Side column: a filter and the page tree. Port `tree.js` and `PageTree`.
 - Header: title (with "Hidden" when it is), breadcrumb, tabs, Refresh all with progress and Cancel, "Offline" while offline, and **Open in LegendKeeper ↗** (`ui.openExternal`, an `app.legendkeeper.com` address).
 - Page body: port `Blocks.svelte` to DOM rendering of text, headings, lists, tables, callouts, columns, images, infoboxes and key-value blocks. Hidden content and GM secrets are shown, marked hatched as in DM Companion. Anything else says it can't be shown here, with Open in LegendKeeper.
@@ -72,13 +76,14 @@ Icons: DM Companion uses Tabler Icons. Copy the subset the reader needs into `ui
 Manifest: `"preview": "ui/preview.html"`, permission `search` (already declared).
 - After each sync, and after Settings changes, `search.setEntries` with one entry per page per campaign: `id` `<campaignId>:<pageId>`, `name` the title, `tags` its tags and aliases, `summary` the world's name, `text` the page's plain text (tabs, blocks, properties, map labels, timeline events, board text; at most 20,000 characters), and `state` the reader's state.
 - The limits are 50,000 entries and 50 MB in total. If a world is bigger, keep the newest pages and say so in the panel.
-- Preview page: the page's picture and first lines, with Open (`ui.openLibrary`).
+- Preview page: the page's picture and first lines, with Open.
+- Needs a Koldron change first: an addon's search results and `ui.openLibrary` open its Library tab, and the reader has none now. A result (and the preview's Open) must open the addon's campaign screen in the campaign the entry belongs to, at its state. Ask before building it.
 - Highlighting search words in the reader (DM Companion's `highlights.js`) needs the query, which Koldron doesn't pass to addons. Left out unless a core hook is added later.
 
 ## Phase 5: Home widget (pinned pages)
 
 Manifest: `"home": { "label": "LegendKeeper", "entry": "ui/home.html" }`.
-- Context `{ campaign, width }`. Shows that campaign's pinned pages as picture tiles (the first sidebar image, else the banner, else the first letter), as many per row as the width allows. A click opens the page with `ui.openLibrary("c=…&p=…")`.
+- Context `{ campaign, width }`. Shows that campaign's pinned pages as picture tiles (the first sidebar image, else the banner, else the first letter), as many per row as the width allows. A click opens the page in the reader: needs the same Koldron change as Phase 4 (opening the addon's campaign screen at a state, from the Home widget).
 - Pin and unpin from the reader's header.
 - No key for this campaign: one line saying to add one in Settings → Integrations, and the widget sets its height to fit. No pins: "No pinned pages."
 

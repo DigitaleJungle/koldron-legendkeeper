@@ -1,6 +1,7 @@
-// The LegendKeeper reader, Koldron's Library tab (spec 05 of DM Companion). The place shown is the tab's state
-// (`ui.navigate`): `c=<campaign>&p=<page>&t=<tab>`, so Back and Forward step through pages and tabs. It reads the
-// copy downloaded with Refresh all (sync.js), and asks LegendKeeper whether an opened page changed.
+// The LegendKeeper reader, a screen in the campaign's sidebar (Koldron's `campaign` page; spec 05 of DM Companion).
+// The campaign comes from the context; the place shown is the screen's state (`ui.navigate`): `p=<page>&t=<tab>`, so
+// Back and Forward step through pages and tabs. It reads the copy downloaded with Refresh all (sync.js), and asks
+// LegendKeeper whether an opened page changed.
 import { call, onContext, useTheme } from "./koldron.js";
 import { keyName, loadData, updateData } from "./worlds.js";
 import { checkPage, indexFile, pageFile, readJson, syncWorld, treeFile } from "./sync.js";
@@ -16,13 +17,13 @@ const count = new Intl.NumberFormat();
 /** Where "Open in LegendKeeper" and links into LegendKeeper go; the manifest's `links:` host. */
 const APP = "app.legendkeeper.com";
 
-// What's loaded: the campaigns with a key, the open campaign's world, tree and links, and the open page.
-let campaigns = []; // [{ id, name, world }]
+// What's loaded: the campaign and its world (null without a key), its tree and links, and the open page.
 let campaign = null;
+let linked = null;
 let tree = buildTree([]);
 let links = null;
 let current = null; // the open page, as downloaded
-let place = { c: null, p: null, t: null };
+let place = { p: null, t: null };
 let syncing = null; // the running sync's cancel flag
 const expanded = new Set();
 const autoSynced = new Set(); // campaigns downloaded on their own since the tab opened
@@ -37,16 +38,14 @@ function h(tag, { dataset, ...props } = {}, ...children) {
 const stateOf = (p) => new URLSearchParams(Object.entries(p).filter(([, v]) => v)).toString();
 const go = (p, replace = false) => call("ui.navigate", stateOf(p), replace).catch(() => {});
 const notify = (message) => call("ui.notify", message).catch(() => {});
-const world = () => campaigns.find((c) => c.id === campaign)?.world;
+const world = () => linked;
 
 // ---- Showing a message instead of the reader ----------------------------------------------------------------------
 
-function message(text, picker = null) {
+function message(text) {
   $("reader").hidden = true;
   $("message").hidden = false;
   $("message-text").textContent = text;
-  $("picker").hidden = !picker;
-  if (picker) $("picker").replaceChildren(...picker);
   call("ui.setSidebarButton", false).catch(() => {});
 }
 
@@ -80,7 +79,7 @@ document.addEventListener("click", (event) => {
   const link = event.target.closest("a[data-page], a[data-web]");
   if (!link) return;
   event.preventDefault();
-  if (link.dataset.page) go({ c: campaign, p: link.dataset.page, t: link.dataset.tab });
+  if (link.dataset.page) go({ p: link.dataset.page, t: link.dataset.tab });
   else openExternal(link.dataset.web);
 });
 
@@ -126,8 +125,6 @@ $("filter").oninput = renderTree;
 function renderBar() {
   const w = world();
   const online = navigator.onLine;
-  $("campaign").hidden = campaigns.length < 2;
-  $("campaign").replaceChildren(...campaigns.map((c) => h("option", { value: c.id, textContent: c.name, selected: c.id === campaign })));
   const item = place.p ? tree.byId.get(place.p) : null;
   $("title").replaceChildren(item?.name ?? w?.name ?? "LegendKeeper");
   if (current?.resource?.isHidden) $("title").append(h("span", { className: "sr-only", textContent: " (Hidden)" }));
@@ -260,10 +257,10 @@ function renderPage() {
 
 // ---- Loading ------------------------------------------------------------------------------------------------------
 
-async function loadCampaigns() {
-  const [list, data] = await Promise.all([call("campaigns.list"), loadData(call)]);
-  const keyed = await Promise.all(list.map(async (c) => ((await call("secrets.get", keyName(c.id))) && data.worlds[c.id] ? { ...c, world: data.worlds[c.id] } : null)));
-  campaigns = keyed.filter(Boolean);
+/** The campaign's world, when it has a key (null otherwise), and where its maps were left. */
+async function loadLinked(c) {
+  const [key, data] = await Promise.all([call("secrets.get", keyName(c)), loadData(call)]);
+  linked = key && data.worlds[c] ? data.worlds[c] : null;
   mapViews = data.mapViews ?? {};
   return data;
 }
@@ -326,8 +323,8 @@ async function refresh() {
     syncing = null;
   }
   // A cancelled or failed sync keeps the pages it got; show them either way.
-  await loadCampaigns().catch(() => {});
   if (c !== campaign) return;
+  await loadLinked(c).catch(() => {});
   await loadWorld();
   shownPage = null;
   await arrive();
@@ -336,33 +333,28 @@ async function refresh() {
 $("refresh").onclick = refresh;
 $("cancel").onclick = () => syncing && (syncing.cancelled = true);
 $("open").onclick = () => current && world() && openExternal(`https://${APP}/app/${world().projectId}/${current.resource.id}`);
-$("campaign").onchange = () => go({ c: $("campaign").value });
 // The header's height, so a map fills the window below it.
 new ResizeObserver(() => document.documentElement.style.setProperty("--bar", `${$("bar").offsetHeight}px`)).observe($("bar"));
 addEventListener("online", renderBar);
 addEventListener("offline", renderBar);
 
-/** Shows the place in the state: a campaign to pick, the campaign's start page, or the page asked for. */
-async function arrive() {
-  if (campaigns.length === 0) return message("Add a campaign's LegendKeeper API key in Settings → Integrations → LegendKeeper to read its world here.");
-  const data = await loadData(call);
-  if (!place.c || !campaigns.some((c) => c.id === place.c)) {
-    if (campaigns.length === 1) return go({ c: campaigns[0].id }, true);
-    return message(
-      "Pick a campaign.",
-      campaigns.map((c) => h("li", {}, h("button", { type: "button", className: "btn", textContent: `${c.name} · ${c.world.name}`, onclick: () => go({ c: c.id }) }))),
-    );
-  }
-  if (campaign !== place.c) {
-    campaign = place.c;
+/** Shows the place in the state: the campaign's start page, or the page asked for. `c` is the campaign shown. */
+let loading = null; // the campaign's world being read; contexts that arrive meanwhile wait for it
+async function arrive(c) {
+  if (campaign !== c) {
+    campaign = c;
+    shownPage = null;
     expanded.clear();
     $("filter").value = "";
-    await loadWorld();
+    loading = loadLinked(c).then(loadWorld);
   }
+  await loading;
+  if (campaign !== c) return;
+  if (!linked) return message("Add this campaign's LegendKeeper API key in Settings → Integrations → LegendKeeper to read its world here.");
   if (!place.p) {
-    const [last, lastTab] = (data.lastPage?.[campaign] ?? "").split("/");
-    const start = startPage(tree, last, world()?.homeId);
-    if (start) return go({ c: campaign, p: start, t: start === last ? lastTab : null }, true);
+    const [last, lastTab] = ((await loadData(call)).lastPage?.[campaign] ?? "").split("/");
+    const start = startPage(tree, last, linked.homeId);
+    if (start) return go({ p: start, t: start === last ? lastTab : null }, true);
   }
   $("message").hidden = true;
   $("reader").hidden = false;
@@ -378,10 +370,9 @@ async function arrive() {
 
 onContext((ctx) => {
   const params = new URLSearchParams(ctx?.state ?? "");
-  place = { c: params.get("c"), p: params.get("p"), t: params.get("t") };
+  place = { p: params.get("p"), t: params.get("t") };
   document.body.classList.toggle("sidebar-hidden", ctx?.sidebarHidden === true);
-  ready.then(arrive).catch((e) => message(`Couldn't read the LegendKeeper world. ${e.message}`));
+  arrive(ctx?.campaign ?? null).catch((e) => message(`Couldn't read the LegendKeeper world. ${e.message}`));
 });
 
 useTheme();
-const ready = loadCampaigns();

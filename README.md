@@ -14,13 +14,14 @@ Install: this folder is `addons/legendkeeper/` in Koldron's data folder (see Kol
 | Pictures and map images kept for offline | `storage.putFile`, shown as `blob:` URLs |
 | Map tiles (`tiles.legendkeeper.com`) | `net.fetch` to `blob:` (the page's CSP blocks remote images) |
 | Settings → Integrations → LegendKeeper | `settings` panel, section `integrations` |
-| Reader screen (tree, tabs, blocks, maps, timelines, boards) | `library` tab with `"sidebar": true` (page tree in the side column), state = page id + tab |
+| Reader screen (tree, tabs, blocks, maps, timelines, boards) | `campaign` screen in the campaign sidebar with `"sidebar": true` (page tree in the side column), state = page id + tab |
 | Lore in global search (Rust FTS5) | `search.setEntries` + `preview` page |
 | Svelte views and pure helpers (`tree`, `maps`, `timeline`, `calendar`, `boards`, `highlights`, `icons`, with tests) | plain JS modules, tests kept (Vitest) |
 
 ## Koldron hooks used
 
-- Per campaign: `campaigns.list` (`campaigns:read`) lists the campaigns in the Integrations panel; each campaign's key is the secret `key-<campaignId>`. The Library tab is app-wide, so the reader picks the campaign, and its state carries the campaign id.
-- Home widget of pinned pages: manifest `home`, context `{ campaign, width }`, `ui.openLibrary` to open a page in the reader.
+- Per campaign: `campaigns.list` (`campaigns:read`) lists the campaigns in the Integrations panel; each campaign's key is the secret `key-<campaignId>`.
+- The reader: manifest `campaign`, a screen in every campaign's sidebar; its context says which campaign.
+- Home widget of pinned pages: manifest `home`, context `{ campaign, width }`; opening a page from it needs a Koldron hook to open the campaign screen (see PLAN.md, Phase 4).
 - Open in LegendKeeper ↗: `ui.openExternal` (`links:app.legendkeeper.com`).
 - GM secrets and hidden pages are shown (with an Admin key). Koldron has no player display, so nothing is stripped.

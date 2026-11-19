@@ -5,14 +5,13 @@
     <title>LegendKeeper</title>
     <script src="theme.js"></script>
     <link rel="stylesheet" href="base.css" />
-    <link rel="stylesheet" href="library.css" />
-    <script type="module" src="library.js"></script>
+    <link rel="stylesheet" href="reader.css" />
+    <script type="module" src="reader.js"></script>
   </head>
   <body>
-    <!-- No world to show yet: loading, no keys, a campaign to pick, or an error. -->
+    <!-- No world to show yet: loading, no key for this campaign, or an error. -->
     <div id="message" class="message">
       <p id="message-text" class="muted" role="status">Loading…</p>
-      <ul id="picker" class="picker" hidden></ul>
     </div>
 
     <div id="reader" class="reader" hidden>
@@ -25,7 +24,6 @@
       <div class="main">
         <header id="bar" class="bar">
           <div class="title-block">
-            <select id="campaign" aria-label="Campaign" hidden></select>
             <h1 id="title">LegendKeeper</h1>
             <nav aria-label="Where this page is"><ol id="crumbs" class="crumbs"></ol></nav>
           </div>
