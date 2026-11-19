@@ -29,23 +29,20 @@ export function errorText(error) {
 export async function get(net, key, path, query = {}, wait = sleep) {
   const search = new URLSearchParams(query).toString();
   const url = `${API}${path}${search ? `?${search}` : ""}`;
-  for (let attempt = 0; ; attempt++) {
+  let bytes;
+  for (let attempt = 0; !bytes; attempt++) {
     try {
-      const bytes = await net(url, { headers: { Authorization: `Bearer ${key}` } });
-      try {
-        return JSON.parse(new TextDecoder().decode(bytes));
-      } catch (e) {
-        throw new Error(`LegendKeeper sent something unexpected: ${e.message}`);
-      }
+      bytes = await net(url, { headers: { Authorization: `Bearer ${key}` } });
     } catch (e) {
-      if (e.message?.startsWith("LegendKeeper sent")) throw e;
-      if (statusOf(e) === 429 && attempt < BUSY_WAITS.length) {
-        await wait(BUSY_WAITS[attempt]);
-        continue;
-      }
-      if (statusOf(e) === 429) throw new Error("LegendKeeper is busy. Try again in a few minutes.");
-      throw new Error(errorText(e));
+      if (statusOf(e) !== 429) throw new Error(errorText(e));
+      if (attempt === BUSY_WAITS.length) throw new Error("LegendKeeper is busy. Try again in a few minutes.");
+      await wait(BUSY_WAITS[attempt]);
     }
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) {
+    throw new Error(`LegendKeeper sent something unexpected: ${e.message}`);
   }
 }
 

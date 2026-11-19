@@ -1,6 +1,14 @@
-// The campaigns' linked worlds, as saved: `worlds[campaignId] = { projectId, name, syncedAt, homeId }`.
+// The campaigns' linked worlds, saved with storage.*: `worlds[campaignId] = { projectId, name, syncedAt, homeId }`.
+// Each campaign's API key is the secret `key-<campaignId>`, never in storage; its downloaded pages are the addon's
+// files named `<campaignId>.…`. `call` is koldron.js's, passed in so this runs in tests.
+
+export const keyName = (campaign) => `key-${campaign}`;
 
 export const emptyData = () => ({ worlds: {}, pins: {}, lastPage: {} });
+
+export async function loadData(call) {
+  return { ...emptyData(), ...((await call("storage.get")) ?? {}) };
+}
 
 /** The world to save for a key that reached `found` (`{ projectId, name }`), after `before` (or none). Another
  *  world than before starts afresh, and its old downloads must go (`clear`). */
@@ -16,4 +24,30 @@ export function linkWorld(before, found) {
 export function unlink(data, campaign) {
   const drop = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([id]) => id !== campaign));
   return { ...data, worlds: drop(data.worlds), pins: drop(data.pins), lastPage: drop(data.lastPage) };
+}
+
+/** Deletes a campaign's downloaded files (pages, tree, pictures). */
+export async function clearCache(call, campaign) {
+  const files = await call("storage.listFiles");
+  for (const f of files.filter((f) => f.name.startsWith(`${campaign}.`))) await call("storage.deleteFile", f.name);
+}
+
+/** Saves checked keys (`added`: `[{ campaign, key, world }]`, `world` as found by `worldOf`) and removes keys
+ *  (`removed`: campaign ids). Each campaign's key, downloads and world are saved together before the next, so a
+ *  failure part way leaves every campaign either as it was or fully changed. */
+export async function applyKeys(call, added, removed) {
+  let data = await loadData(call); // the latest: another page may have saved since the panel opened
+  for (const { campaign, key, world } of added) {
+    await call("secrets.set", keyName(campaign), key);
+    const linked = linkWorld(data.worlds[campaign], world);
+    if (linked.clear) await clearCache(call, campaign);
+    data = { ...data, worlds: { ...data.worlds, [campaign]: linked.world } };
+    await call("storage.set", data);
+  }
+  for (const campaign of removed) {
+    await call("secrets.delete", keyName(campaign));
+    await clearCache(call, campaign);
+    data = unlink(data, campaign);
+    await call("storage.set", data);
+  }
 }

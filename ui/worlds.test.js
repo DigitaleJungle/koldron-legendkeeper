@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkWorld, unlink } from "./worlds.js";
+import { applyKeys, linkWorld, unlink } from "./worlds.js";
 
 describe("linked worlds", () => {
   it("keeps the sync of the same world and starts afresh for another", () => {
@@ -12,5 +12,44 @@ describe("linked worlds", () => {
   it("unlinks one campaign only", () => {
     const data = { worlds: { a: 1, b: 2 }, pins: { a: ["x"] }, lastPage: { b: "y" }, other: true };
     expect(unlink(data, "a")).toEqual({ worlds: { b: 2 }, pins: {}, lastPage: { b: "y" }, other: true });
+  });
+});
+
+describe("saving keys", () => {
+  /** A fake Koldron: storage, secrets and files, with `secrets.set` failing for the campaigns in `refuse`. */
+  function fake(stored, refuse = []) {
+    const state = { stored, secrets: {}, files: ["a.page.1.json", "a-2.page.1.json", "b.tree.json"] };
+    const call = async (name, ...args) => {
+      if (name === "storage.get") return state.stored;
+      if (name === "storage.set") return void (state.stored = args[0]);
+      if (name === "secrets.set") {
+        if (refuse.some((c) => args[0] === `key-${c}`)) throw new Error("keychain refused");
+        return void (state.secrets[args[0]] = args[1]);
+      }
+      if (name === "secrets.delete") return void delete state.secrets[args[0]];
+      if (name === "storage.listFiles") return state.files.map((n) => ({ name: n }));
+      if (name === "storage.deleteFile") return void (state.files = state.files.filter((n) => n !== args[0]));
+      throw new Error(name);
+    };
+    return { state, call };
+  }
+
+  it("saves each campaign fully before the next, so a refused key leaves the others right", async () => {
+    const { state, call } = fake({ worlds: { a: { projectId: "old", name: "Old", syncedAt: 1, homeId: null } } }, ["b"]);
+    const added = [
+      { campaign: "a", key: "ka", world: { projectId: "new", name: "New" } },
+      { campaign: "b", key: "kb", world: { projectId: "pb", name: "B" } },
+    ];
+    await expect(applyKeys(call, added, [])).rejects.toThrow("keychain refused");
+    expect(state.secrets).toEqual({ "key-a": "ka" });
+    expect(state.stored.worlds.a).toEqual({ projectId: "new", name: "New", syncedAt: null, homeId: null });
+    expect(state.files).toEqual(["a-2.page.1.json", "b.tree.json"]); // only a's old world went, not a-2's
+  });
+
+  it("removes a key with its downloads and world", async () => {
+    const { state, call } = fake({ worlds: { b: { projectId: "pb" } }, pins: { b: ["x"] } });
+    state.secrets["key-b"] = "kb";
+    await applyKeys(call, [], ["b"]);
+    expect([state.secrets, state.stored.worlds, state.stored.pins, state.files]).toEqual([{}, {}, {}, ["a.page.1.json", "a-2.page.1.json"]]);
   });
 });

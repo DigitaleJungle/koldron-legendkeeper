@@ -3,8 +3,7 @@
 // LegendKeeper first: a refused key saves nothing.
 import { call, onSettings, setUnsaved, useTheme } from "./koldron.js";
 import { worldOf } from "./api.js";
-import { clearCache, keyName, load, save } from "./store.js";
-import { linkWorld, unlink } from "./worlds.js";
+import { applyKeys, keyName, loadData } from "./worlds.js";
 
 const $ = (id) => document.getElementById(id);
 const net = (url, options) => call("net.fetch", url, options);
@@ -98,21 +97,16 @@ onSettings(async (action) => {
         throw new Error(`${row.campaign.name}: ${e.message}`);
       }
     }
-    data = await load(); // the latest: another page may have saved since this one opened
-    for (const [row, world] of found) {
-      await call("secrets.set", keyName(row.campaign.id), typed(row));
-      const linked = linkWorld(data.worlds[row.campaign.id], world);
-      if (linked.clear) await clearCache(row.campaign.id);
-      data.worlds[row.campaign.id] = linked.world;
-      row.keySaved = true;
+    const added = [...found].map(([row, world]) => ({ campaign: row.campaign.id, key: typed(row), world }));
+    const removed = rows.filter((r) => r.removing).map((r) => r.campaign.id);
+    try {
+      await applyKeys(call, added, removed);
+    } finally {
+      // Show what was saved, also after a failure part way (the dialog then stays open with the error).
+      data = await loadData(call);
+      for (const row of rows) row.keySaved = !!(await call("secrets.get", keyName(row.campaign.id)).catch(() => row.keySaved));
+      rows.forEach(render);
     }
-    for (const row of rows.filter((r) => r.removing)) {
-      await call("secrets.delete", keyName(row.campaign.id));
-      await clearCache(row.campaign.id);
-      data = unlink(data, row.campaign.id);
-      row.keySaved = false;
-    }
-    await save(data);
   }
   for (const row of rows) {
     row.replacing = row.removing = false;
@@ -129,7 +123,7 @@ useTheme();
 (async () => {
   try {
     const campaigns = await call("campaigns.list");
-    data = await load();
+    data = await loadData(call);
     rows = campaigns.map(buildRow);
     await Promise.all(rows.map(async (r) => (r.keySaved = !!(await call("secrets.get", keyName(r.campaign.id))))));
     rows.forEach(render);

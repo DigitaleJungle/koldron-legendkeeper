@@ -4,15 +4,7 @@
   "name": "LegendKeeper",
   "version": "0.2.0",
   "license": "MPL-2.0",
-  "permissions": [
-    "secrets",
-    "search",
-    "campaigns:read",
-    "links:app.legendkeeper.com",
-    "net:www.legendkeeper.com",
-    "net:assets.legendkeeper.com",
-    "net:tiles.legendkeeper.com"
-  ],
+  "permissions": ["secrets", "campaigns:read", "net:www.legendkeeper.com"],
   "settings": {
     "section": "integrations",
     "entry": "ui/integrations.html",
