@@ -306,7 +306,7 @@ blockquote {
   color: var(--color-text-muted);
 }
 
-.page ul:not(.page-links):not(.tasks):not(.tags):not(.meter):not(.events),
+.page ul:not(.page-links):not(.tasks):not(.tags):not(.meter):not(.events):not(.gallery),
 .page ol:not(.years) {
   margin: 0;
   padding-left: var(--space-6);
@@ -967,4 +967,128 @@ dd {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---- Board tabs (boardview.js) ---- */
+
+.board-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* As tall as the window allows below the header and the view switch, like a map. */
+.board-canvas {
+  height: calc(100vh - var(--bar, 0px) - var(--control-height) - var(--space-5) - 2 * var(--space-4));
+  min-height: 320px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.board-canvas.leaflet-container {
+  background: var(--color-surface-sunken);
+  font: inherit;
+}
+
+.board-tab .leaflet-bar a {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* The board's own white page, as in LegendKeeper: the drawing's colours are made for it. */
+.board-tab .paper {
+  fill: #ffffff;
+}
+
+/* Text inside shapes. Sizes are board units (they zoom with the drawing), not the app's spacing. */
+.board-tab .board-text {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  line-height: var(--leading-tight);
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.board-tab .board-text.align-start {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.board-tab .board-text.align-end {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* The images: square tiles that scroll in their own area, as tall as the board would be. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  align-content: start;
+  gap: var(--space-3);
+  max-height: calc(100vh - var(--bar, 0px) - var(--control-height) - var(--space-5) - 2 * var(--space-4));
+  overflow-y: auto;
+}
+
+.tile {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  cursor: zoom-in;
+}
+
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-drawer) ease-in-out;
+}
+
+.tile:hover img,
+.tile:focus-visible img {
+  transform: scale(1.05);
+}
+
+[data-motion="reduce"] .tile img {
+  transition: none;
+}
+
+.tile.missing {
+  cursor: default;
+}
+
+.lightbox {
+  max-width: 92vw;
+  max-height: 92vh;
+  padding: var(--space-3);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.lightbox::backdrop {
+  background: var(--color-backdrop);
+}
+
+.lightbox img {
+  display: block;
+  max-width: calc(92vw - 2 * var(--space-3));
+  max-height: calc(92vh - 2 * var(--space-3) - var(--control-height) - var(--space-3));
+  margin-bottom: var(--space-3);
+  object-fit: contain;
 }

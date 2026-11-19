@@ -19,7 +19,7 @@ const once = (load) => {
   return () => (p ??= load());
 };
 const readJson = (path) => fetch(path).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-const loadLeaflet = once(
+export const loadLeaflet = once(
   () =>
     new Promise((done, failed) => {
       document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "vendor/leaflet/leaflet.css" }));

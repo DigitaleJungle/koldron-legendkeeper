@@ -11,6 +11,7 @@ import { render } from "./blocks.js";
 import { imageUrl } from "./images.js";
 import { renderMap } from "./mapview.js";
 import { renderTimeline } from "./timelineview.js";
+import { renderBoard } from "./boardview.js";
 
 const $ = (id) => document.getElementById(id);
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -164,22 +165,23 @@ function context() {
   };
 }
 
-// The open map or timeline tab, kept while it stays the same (drawing a page again, e.g. for the sidebar, doesn't
+// The open map, timeline or board tab, kept while it stays the same (drawing a page again, e.g. for the sidebar, doesn't
 // redraw it, so its zoom and place stay).
 let widgetKey = null;
 let removeWidget = null;
 let mapViews = {}; // where each map was left, by "<campaign>/<page>/<tab>"
 let timelineView = "list"; // the timeline view last picked
+let boardView = "board"; // the board view last picked
 let calendars = []; // the world's calendars, for timelines
 
-/** Shows `nodes` as the page body, removing the map or timeline that was there. */
+/** Shows `nodes` as the page body, removing the map, timeline or board that was there. */
 function showBody(...nodes) {
   removeWidget?.();
   removeWidget = widgetKey = null;
   $("page").replaceChildren(...nodes);
 }
 
-/** Shows a map or timeline (`draw(box)` draws it and returns its remover), unless it's already the one shown. */
+/** Shows a map, timeline or board (`draw(box)` draws it and returns its remover), unless it's already the one shown. */
 function showWidget(key, draw) {
   if (widgetKey === key) return;
   const box = document.createElement("div");
@@ -201,6 +203,21 @@ function showMap(key, version, map) {
       saving = setTimeout(() => updateData(call, (data) => (data.mapViews = { ...data.mapViews, [key]: view })).catch(() => {}), 500);
     },
   }));
+}
+
+function showBoard(key, board) {
+  showWidget(key, (box) =>
+    renderBoard(box, {
+      call,
+      campaign,
+      board,
+      view: boardView,
+      onView: (view) => {
+        boardView = view;
+        updateData(call, (data) => (data.boardView = view)).catch(() => {}); // not remembered; the view still changes
+      },
+    }),
+  );
 }
 
 function showTimeline(key, timeline, calendar) {
@@ -260,17 +277,19 @@ function renderPage() {
   else page.removeAttribute("role");
   const blocks = doc && current.blocks?.[doc.id]?.blocks;
   const map = doc?.type === "map" && current.maps?.[doc.id];
-  // A map gets the whole width; its page's properties show on the page's other tabs.
-  $("content").classList.toggle("map-tab", !!map);
-  panel.hidden = !!map;
+  const board = doc?.type === "board" && current.boards?.[doc.id];
+  // A map or board gets the whole width; its page's properties show on the page's other tabs.
+  $("content").classList.toggle("map-tab", !!(map || board));
+  panel.hidden = !!(map || board);
   const timeline = doc?.type === "time" && current.timelines?.[doc.id];
   if (map) showMap(`${campaign}/${place.p}/${doc.id}`, current.updatedAt, map);
   // A timeline names its calendar (Gregorian when it names none).
+  else if (board) showBoard(`${campaign}/${place.p}/${doc.id}@${current.updatedAt}`, board);
   else if (timeline) showTimeline(`${campaign}/${place.p}/${doc.id}@${current.updatedAt}`, timeline, calendars.find((c) => c.id === (doc.calendarId ?? "gregorian")) ?? null);
   else if (!doc || doc.type === "blank" || (blocks && blocks.length === 0)) showBody(h("p", { className: "muted", textContent: "This page has no text." }));
   else if (blocks) showBody(...render(blocks, ctx));
-  // Boards come in the next step of Phase 3.
-  else showBody(h("p", { className: "not-shown", textContent: `${doc.name ?? "This tab"} (${doc.type}) isn't shown here yet.` }));
+  // Anything else (a tab kind LegendKeeper adds later, or one whose data this key can't read).
+  else showBody(h("p", { className: "not-shown", textContent: `${doc.name ?? "This tab"} isn't shown here.` }));
 
   const r = current.resource;
   const properties = (r.properties ?? []).filter((p) => !(p.kind === "unsupported" && BUILT_IN.includes((p.title ?? "").trim().toLowerCase())));
@@ -289,6 +308,7 @@ async function loadLinked(c) {
   linked = key && data.worlds[c] ? data.worlds[c] : null;
   mapViews = data.mapViews ?? {};
   timelineView = data.timelineView ?? "list";
+  boardView = data.boardView ?? "board";
   return data;
 }
 
