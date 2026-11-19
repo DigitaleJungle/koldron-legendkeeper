@@ -2,13 +2,24 @@
   "api": 1,
   "id": "legendkeeper",
   "name": "LegendKeeper",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MPL-2.0",
-  "permissions": ["secrets", "campaigns:read", "net:www.legendkeeper.com", "net:assets.legendkeeper.com", "links:app.legendkeeper.com"],
+  "permissions": [
+    "secrets",
+    "campaigns:read",
+    "net:www.legendkeeper.com",
+    "net:assets.legendkeeper.com",
+    "net:tiles.legendkeeper.com",
+    "links:app.legendkeeper.com"
+  ],
   "settings": {
     "section": "integrations",
     "entry": "ui/integrations.html",
     "label": "LegendKeeper"
   },
-  "library": { "label": "LegendKeeper", "entry": "ui/library.html", "sidebar": true }
+  "library": {
+    "label": "LegendKeeper",
+    "entry": "ui/library.html",
+    "sidebar": true
+  }
 }

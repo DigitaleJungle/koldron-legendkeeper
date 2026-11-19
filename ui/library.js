@@ -8,6 +8,7 @@ import { ancestors, buildTree, matching, startPage } from "./tree.js";
 import { select } from "./collection.js";
 import { render } from "./blocks.js";
 import { imageUrl } from "./images.js";
+import { renderMap } from "./mapview.js";
 
 const $ = (id) => document.getElementById(id);
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -79,7 +80,7 @@ document.addEventListener("click", (event) => {
   const link = event.target.closest("a[data-page], a[data-web]");
   if (!link) return;
   event.preventDefault();
-  if (link.dataset.page) go({ c: campaign, p: link.dataset.page });
+  if (link.dataset.page) go({ c: campaign, p: link.dataset.page, t: link.dataset.tab });
   else openExternal(link.dataset.web);
 });
 
@@ -165,6 +166,37 @@ function context() {
   };
 }
 
+// The open map tab, kept while it stays the same map (drawing a page again, e.g. for the sidebar, doesn't redraw it).
+let mapKey = null;
+let removeMap = null;
+let mapViews = {}; // where each map was left, by "<campaign>/<page>/<tab>"
+
+/** Shows `nodes` as the page body, removing the map that was there. */
+function showBody(...nodes) {
+  removeMap?.();
+  removeMap = mapKey = null;
+  $("page").replaceChildren(...nodes);
+}
+
+function showMap(key, version, map) {
+  if (mapKey === `${key}@${version}`) return;
+  const box = document.createElement("div");
+  showBody(box);
+  mapKey = `${key}@${version}`;
+  let saving = null;
+  removeMap = renderMap(box, {
+    call,
+    campaign,
+    map,
+    view: mapViews[key],
+    onView: (view) => {
+      mapViews[key] = view;
+      clearTimeout(saving); // one save after the map stops moving
+      saving = setTimeout(() => updateData(call, (data) => (data.mapViews = { ...data.mapViews, [key]: view })).catch(() => {}), 500);
+    },
+  });
+}
+
 function renderPage() {
   renderBar();
   const page = $("page");
@@ -172,8 +204,9 @@ function renderPage() {
   const panel = $("panel");
   tabs.hidden = true;
   panel.hidden = !current;
-  if (!place.p) return page.replaceChildren(h("p", { className: "muted", textContent: tree.byId.size ? "Pick a page on the left." : "" }));
-  if (!current) return page.replaceChildren(h("p", { className: "muted", role: "status", textContent: checking ? "Loading…" : "This page isn't downloaded yet." }));
+  $("content").classList.remove("map-tab");
+  if (!place.p) return showBody(h("p", { className: "muted", textContent: tree.byId.size ? "Pick a page on the left." : "" }));
+  if (!current) return showBody(h("p", { className: "muted", role: "status", textContent: checking ? "Loading…" : "This page isn't downloaded yet." }));
 
   const ctx = context();
   const documents = [...(current.resource.documents ?? [])].sort(byRank);
@@ -206,10 +239,15 @@ function renderPage() {
   if (documents.length > 1) page.setAttribute("role", "tabpanel");
   else page.removeAttribute("role");
   const blocks = doc && current.blocks?.[doc.id]?.blocks;
-  if (!doc || doc.type === "blank" || (blocks && blocks.length === 0)) page.replaceChildren(h("p", { className: "muted", textContent: "This page has no text." }));
-  else if (blocks) page.replaceChildren(...render(blocks, ctx));
-  // Maps, timelines and boards come in the next steps of Phase 3.
-  else page.replaceChildren(h("p", { className: "not-shown", textContent: `${doc.name ?? "This tab"} (${doc.type}) isn't shown here yet.` }));
+  const map = doc?.type === "map" && current.maps?.[doc.id];
+  // A map gets the whole width; its page's properties show on the page's other tabs.
+  $("content").classList.toggle("map-tab", !!map);
+  panel.hidden = !!map;
+  if (map) showMap(`${campaign}/${place.p}/${doc.id}`, current.updatedAt, map);
+  else if (!doc || doc.type === "blank" || (blocks && blocks.length === 0)) showBody(h("p", { className: "muted", textContent: "This page has no text." }));
+  else if (blocks) showBody(...render(blocks, ctx));
+  // Timelines and boards come in the next steps of Phase 3.
+  else showBody(h("p", { className: "not-shown", textContent: `${doc.name ?? "This tab"} (${doc.type}) isn't shown here yet.` }));
 
   const r = current.resource;
   const properties = (r.properties ?? []).filter((p) => !(p.kind === "unsupported" && BUILT_IN.includes((p.title ?? "").trim().toLowerCase())));
@@ -226,6 +264,7 @@ async function loadCampaigns() {
   const [list, data] = await Promise.all([call("campaigns.list"), loadData(call)]);
   const keyed = await Promise.all(list.map(async (c) => ((await call("secrets.get", keyName(c.id))) && data.worlds[c.id] ? { ...c, world: data.worlds[c.id] } : null)));
   campaigns = keyed.filter(Boolean);
+  mapViews = data.mapViews ?? {};
   return data;
 }
 
@@ -298,6 +337,8 @@ $("refresh").onclick = refresh;
 $("cancel").onclick = () => syncing && (syncing.cancelled = true);
 $("open").onclick = () => current && world() && openExternal(`https://${APP}/app/${world().projectId}/${current.resource.id}`);
 $("campaign").onchange = () => go({ c: $("campaign").value });
+// The header's height, so a map fills the window below it.
+new ResizeObserver(() => document.documentElement.style.setProperty("--bar", `${$("bar").offsetHeight}px`)).observe($("bar"));
 addEventListener("online", renderBar);
 addEventListener("offline", renderBar);
 

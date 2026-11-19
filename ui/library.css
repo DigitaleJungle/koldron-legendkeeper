@@ -464,3 +464,239 @@ dd {
 .web::after {
   content: " ↗";
 }
+
+/* ---- Map tabs (mapview.js) ---- */
+
+@font-face {
+  font-family: "tabler-icons";
+  src: url("vendor/tabler/tabler-icons-300.woff2") format("woff2");
+  font-display: block;
+}
+
+/* A map gets the whole width, and the window's height below the header. */
+.content.map-tab {
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: var(--space-4);
+}
+
+.content.map-tab .page {
+  max-width: none;
+}
+
+.map-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.map {
+  height: calc(100vh - var(--bar, 0px) - var(--space-5) - var(--space-4));
+  min-height: 320px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.map .leaflet-container,
+.map.leaflet-container {
+  background: var(--color-surface-sunken);
+  font: inherit;
+}
+
+.map .leaflet-bar a {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* Names: the tooltip itself is invisible, the name inside carries the look: light text on a dark pill. */
+.map .lk-name-tip {
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.map .lk-name-tip::before {
+  display: none;
+}
+
+.map .lk-name {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: rgb(10 12 16 / 0.6);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.map .lk-size-xs { font-size: var(--text-xs); }
+.map .lk-size-sm { font-size: var(--text-sm); }
+.map .lk-size-md { font-size: var(--text-md); }
+.map .lk-size-lg { font-size: var(--text-lg); }
+.map .lk-size-xl { font-size: var(--text-xl); }
+.map .lk-size-2xl { font-size: var(--text-2xl); }
+
+/* Coming and going eases in and out (instantly with Animations off). */
+.map .lk-name,
+.map .lk-pin > span,
+.map path.leaflet-interactive {
+  transition: opacity var(--duration-drawer) ease-in-out, fill-opacity var(--duration-drawer) ease-in-out, stroke-opacity var(--duration-drawer) ease-in-out;
+}
+
+[data-motion="reduce"] .map .lk-name,
+[data-motion="reduce"] .map .lk-pin > span,
+[data-motion="reduce"] .map path.leaflet-interactive {
+  transition: none;
+}
+
+.map .lk-hover-off .lk-name,
+.map .lk-zoom-out .lk-name,
+.map .lk-zoom-out.lk-pin > span,
+.map path.lk-zoom-out {
+  opacity: 0;
+}
+
+.map .lk-zoom-out {
+  pointer-events: none;
+}
+
+.map path.lk-fill-hover.lk-on {
+  fill-opacity: var(--lk-opacity);
+}
+
+.map path.lk-line-hover.lk-on {
+  stroke-opacity: var(--lk-opacity);
+}
+
+/* Pins, regions and paths only answer hovering (for their names): no hand, no focus ring. */
+.map .leaflet-interactive {
+  cursor: inherit;
+}
+
+.map .leaflet-interactive:focus,
+.map .leaflet-marker-icon:focus {
+  outline: none;
+}
+
+.map .lk-glyph {
+  font-family: "tabler-icons";
+  font-style: normal;
+  line-height: 1;
+}
+
+/* A pin: a round head with a point at the bottom, in the pin's colour, its icon upright in white. */
+.map .lk-pin .shape {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: var(--border-width) solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  color: #fff;
+  font-size: calc(var(--pin) * 0.55);
+}
+
+.map .lk-pin .shape i {
+  transform: rotate(45deg);
+}
+
+/* Without a shape: just the icon in the pin's colour, outlined so it reads on any map. */
+.map .lk-bare .glyph {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: var(--pin);
+  text-shadow: 0 0 1px rgb(10 12 16 / 0.8), 0 0 var(--space-1) rgb(10 12 16 / 0.8);
+}
+
+/* No icon and no shape: a dot in the pin's colour. */
+.map .lk-bare.lk-dot .glyph {
+  width: 50%;
+  height: 50%;
+  margin: 25%;
+  border: var(--border-width) solid #fff;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Hidden from players: a dashed red ring around the pin, dashed red lines for areas and paths. */
+.map .lk-pin.lk-hidden > span {
+  outline: 2px dashed var(--color-danger);
+  outline-offset: var(--space-1);
+}
+
+.map .lk-hidden-shape {
+  stroke: var(--color-danger);
+}
+
+.map .lk-label {
+  width: auto !important;
+  height: auto !important;
+}
+
+/* The links panel slides in from the right over the map (over Leaflet's layers, which run to 1000). */
+.map-links,
+.map-links-toggle {
+  position: absolute;
+  z-index: 1001;
+}
+
+.map-links {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(var(--panel-width), 80%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  overflow-y: auto;
+  border-left: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--duration-drawer) ease, visibility var(--duration-drawer);
+}
+
+.map-links.open {
+  transform: none;
+  visibility: visible;
+}
+
+.map-links-title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.map-links-toggle {
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+.map-links-toggle.open {
+  transform: rotate(180deg);
+}
+
+[data-motion="reduce"] .map-links {
+  transition: none;
+}
