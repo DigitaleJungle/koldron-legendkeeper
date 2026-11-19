@@ -4,12 +4,13 @@
 // LegendKeeper whether an opened page changed.
 import { call, onContext, useTheme } from "./koldron.js";
 import { keyName, loadData, updateData } from "./worlds.js";
-import { checkPage, indexFile, pageFile, readJson, syncWorld, treeFile } from "./sync.js";
+import { calendarsFile, checkPage, indexFile, pageFile, readJson, syncWorld, treeFile } from "./sync.js";
 import { ancestors, buildTree, matching, startPage } from "./tree.js";
 import { select } from "./collection.js";
 import { render } from "./blocks.js";
 import { imageUrl } from "./images.js";
 import { renderMap } from "./mapview.js";
+import { renderTimeline } from "./timelineview.js";
 
 const $ = (id) => document.getElementById(id);
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -163,25 +164,33 @@ function context() {
   };
 }
 
-// The open map tab, kept while it stays the same map (drawing a page again, e.g. for the sidebar, doesn't redraw it).
-let mapKey = null;
-let removeMap = null;
+// The open map or timeline tab, kept while it stays the same (drawing a page again, e.g. for the sidebar, doesn't
+// redraw it, so its zoom and place stay).
+let widgetKey = null;
+let removeWidget = null;
 let mapViews = {}; // where each map was left, by "<campaign>/<page>/<tab>"
+let timelineView = "list"; // the timeline view last picked
+let calendars = []; // the world's calendars, for timelines
 
-/** Shows `nodes` as the page body, removing the map that was there. */
+/** Shows `nodes` as the page body, removing the map or timeline that was there. */
 function showBody(...nodes) {
-  removeMap?.();
-  removeMap = mapKey = null;
+  removeWidget?.();
+  removeWidget = widgetKey = null;
   $("page").replaceChildren(...nodes);
 }
 
-function showMap(key, version, map) {
-  if (mapKey === `${key}@${version}`) return;
+/** Shows a map or timeline (`draw(box)` draws it and returns its remover), unless it's already the one shown. */
+function showWidget(key, draw) {
+  if (widgetKey === key) return;
   const box = document.createElement("div");
   showBody(box);
-  mapKey = `${key}@${version}`;
+  widgetKey = key;
+  removeWidget = draw(box);
+}
+
+function showMap(key, version, map) {
   let saving = null;
-  removeMap = renderMap(box, {
+  showWidget(`${key}@${version}`, (box) => renderMap(box, {
     call,
     campaign,
     map,
@@ -191,7 +200,21 @@ function showMap(key, version, map) {
       clearTimeout(saving); // one save after the map stops moving
       saving = setTimeout(() => updateData(call, (data) => (data.mapViews = { ...data.mapViews, [key]: view })).catch(() => {}), 500);
     },
-  });
+  }));
+}
+
+function showTimeline(key, timeline, calendar) {
+  showWidget(key, (box) =>
+    renderTimeline(box, {
+      timeline,
+      calendar,
+      view: timelineView,
+      onView: (view) => {
+        timelineView = view;
+        updateData(call, (data) => (data.timelineView = view)).catch(() => {}); // not remembered; the view still changes
+      },
+    }),
+  );
 }
 
 function renderPage() {
@@ -240,10 +263,13 @@ function renderPage() {
   // A map gets the whole width; its page's properties show on the page's other tabs.
   $("content").classList.toggle("map-tab", !!map);
   panel.hidden = !!map;
+  const timeline = doc?.type === "time" && current.timelines?.[doc.id];
   if (map) showMap(`${campaign}/${place.p}/${doc.id}`, current.updatedAt, map);
+  // A timeline names its calendar (Gregorian when it names none).
+  else if (timeline) showTimeline(`${campaign}/${place.p}/${doc.id}@${current.updatedAt}`, timeline, calendars.find((c) => c.id === (doc.calendarId ?? "gregorian")) ?? null);
   else if (!doc || doc.type === "blank" || (blocks && blocks.length === 0)) showBody(h("p", { className: "muted", textContent: "This page has no text." }));
   else if (blocks) showBody(...render(blocks, ctx));
-  // Timelines and boards come in the next steps of Phase 3.
+  // Boards come in the next step of Phase 3.
   else showBody(h("p", { className: "not-shown", textContent: `${doc.name ?? "This tab"} (${doc.type}) isn't shown here yet.` }));
 
   const r = current.resource;
@@ -262,6 +288,7 @@ async function loadLinked(c) {
   const [key, data] = await Promise.all([call("secrets.get", keyName(c)), loadData(call)]);
   linked = key && data.worlds[c] ? data.worlds[c] : null;
   mapViews = data.mapViews ?? {};
+  timelineView = data.timelineView ?? "list";
   return data;
 }
 
@@ -269,6 +296,7 @@ async function loadWorld() {
   tree = buildTree((await readJson(call, treeFile(campaign))) ?? []);
   const index = await readJson(call, indexFile(campaign));
   links = index ? Object.fromEntries(Object.entries(index).map(([id, e]) => [id, e.links ?? []])) : null;
+  calendars = (await readJson(call, calendarsFile(campaign))) ?? [];
 }
 
 let shownPage = null; // the page asked for last, so a slow load can't show an older page

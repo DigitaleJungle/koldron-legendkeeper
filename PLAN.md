@@ -66,7 +66,7 @@ Manifest: `"campaign": { "label": "LegendKeeper", "icon": "world", "entry": "ui/
 Sub-phases, each one shippable:
 1. Tree, text pages, side panel. (done, 0.4.0)
 2. Map tabs: port `maps.js`, `MapView` and `icons.js` with the icon mapping. Tiles from `tiles.legendkeeper.com` via `net.fetch` and `blob:`; offline, the kept full image. (done, 0.5.0: Leaflet and the Tabler font vendored in `ui/vendor/`; a map tab hides the properties panel; a map image over 50 MB isn't kept offline, `storage.putFile`'s limit; where each map was left is saved in `mapViews`.)
-3. Timeline tabs: list, lanes, calendar. Port `timeline.js` and `calendar.js` with their tests.
+3. Timeline tabs: list, lanes, calendar. Port `timeline.js` and `calendar.js` with their tests. (done, 0.7.0: the view picked is saved as `timelineView`; no hover titles, as Koldron uses none: a lane item's date is read out to screen readers instead.)
 4. Board tabs: board and image grid. Port `boards.js`.
 
 Icons: DM Companion uses Tabler Icons. Copy the subset the reader needs into `ui/vendor/`, with its MIT license noted in `LICENSE.md`.
