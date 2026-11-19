@@ -82,9 +82,14 @@ function changed(row) {
   render(row);
 }
 
-/** The reader's sidebar item shows only in campaigns with a key (it starts hidden: the manifest's `visible: false`). */
+/** The reader's sidebar item shows only in campaigns with a key (it starts hidden: the manifest's `visible: false`).
+ *  A failure shows under the list; the keys stay manageable either way. */
 async function showReaders() {
-  for (const row of rows) await call("campaign.setVisible", row.campaign.id, row.keySaved);
+  try {
+    for (const row of rows) await call("campaign.setVisible", row.campaign.id, row.keySaved);
+  } catch (e) {
+    showError(new Error(`Couldn't show or hide LegendKeeper in the campaigns' sidebars. ${e.message}`));
+  }
 }
 
 function showError(e) {
@@ -135,10 +140,10 @@ useTheme();
     rows = campaigns.map(buildRow);
     await Promise.all(rows.map(async (r) => (r.keySaved = !!(await call("secrets.get", keyName(r.campaign.id))))));
     rows.forEach(render);
-    await showReaders(); // also for keys saved before the item could be hidden
     $("campaigns").replaceChildren(...rows.map((r) => r.el.root));
     $("campaigns").hidden = rows.length === 0;
     $("empty").hidden = rows.length > 0;
+    await showReaders(); // also for keys saved before the item could be hidden
   } catch (e) {
     showError(e);
   } finally {
