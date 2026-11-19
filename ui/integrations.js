@@ -26,7 +26,7 @@ function buildRow(campaign) {
   const button = (text, label) => h("button", { type: "button", className: "btn small", textContent: text, ariaLabel: `${label} for ${campaign.name}` });
   const el = {
     world: h("span", { className: "world" }),
-    saved: h("span", { className: "row" }, h("span", { className: "status", textContent: "Saved in the system keychain" })),
+    saved: h("span", { className: "row" }),
     replace: button("Replace", "Replace key"),
     remove: button("Remove", "Remove key"),
     removed: h("span", { className: "row" }, h("span", { className: "status", textContent: "Removed when you save" })),
