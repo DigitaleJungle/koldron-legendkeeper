@@ -47,8 +47,8 @@ export async function applyKeys(call, added, removed) {
   }
   for (const campaign of removed) {
     await call("secrets.delete", keyName(campaign));
-    await clearCache(call, campaign);
     data = unlink(data, campaign);
     await call("storage.set", data);
+    await clearCache(call, campaign); // last, as above
   }
 }

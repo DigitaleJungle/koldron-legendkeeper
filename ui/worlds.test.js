@@ -53,6 +53,11 @@ describe("saving keys", () => {
     await expect(applyKeys(call, [{ campaign: "a", key: "ka", world: { projectId: "new", name: "New" } }], [])).rejects.toThrow("file locked");
     expect(state.secrets).toEqual({ "key-a": "ka" });
     expect(state.stored.worlds.a.projectId).toBe("new");
+
+    state.secrets["key-b"] = "kb";
+    state.stored.worlds.b = { projectId: "pb" };
+    await expect(applyKeys(call, [], ["b"])).rejects.toThrow("file locked");
+    expect([state.secrets["key-b"], state.stored.worlds.b]).toEqual([undefined, undefined]);
   });
 
   it("removes a key with its downloads and world", async () => {
