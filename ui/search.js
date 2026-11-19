@@ -65,8 +65,20 @@ export function withinLimits(entries, budget = MAX_TOTAL_BYTES) {
   const total = kept.reduce((n, e) => n + bytes(e.text) + bytes(e.summary), 0);
   if (total <= budget) return kept;
   const factor = budget / total;
-  // Characters kept in proportion; the bytes shrink by at least as much, as every character keeps its size.
-  return kept.map((e) => ({ ...e, text: clip(e.text, Math.floor([...e.text].length * factor)), summary: clip(e.summary ?? "", Math.floor([...(e.summary ?? "")].length * factor)) }));
+  return kept.map((e) => ({ ...e, text: clipBytes(e.text, Math.floor(bytes(e.text) * factor)), summary: clipBytes(e.summary ?? "", Math.floor(bytes(e.summary) * factor)) }));
+}
+
+/** The longest start of `s` that takes at most `max` bytes in UTF-8, cut between characters. */
+function clipBytes(s, max) {
+  let used = 0;
+  let end = 0;
+  for (const ch of s) {
+    const cp = ch.codePointAt(0);
+    used += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    if (used > max) break;
+    end += ch.length;
+  }
+  return s.slice(0, end);
 }
 
 /** Sends the entries of every campaign with a key to Koldron's search (one whose key went missing has none: its

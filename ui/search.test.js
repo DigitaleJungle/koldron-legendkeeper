@@ -52,5 +52,8 @@ describe("search entries", () => {
     const greek = [{ id: "g", text: "λ".repeat(100), summary: "" }];
     const [kept] = withinLimits(greek, 100);
     expect(new TextEncoder().encode(kept.text).length).toBeLessThanOrEqual(100);
+    // Mixed: heavy characters first still stay within the budget.
+    const mixed = [{ id: "m", text: "λ".repeat(50) + "a".repeat(100), summary: "" }];
+    expect(new TextEncoder().encode(withinLimits(mixed, 100)[0].text).length).toBeLessThanOrEqual(100);
   });
 });
