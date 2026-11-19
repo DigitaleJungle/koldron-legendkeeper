@@ -26,13 +26,13 @@ function buildRow(campaign) {
   const button = (text, label) => h("button", { type: "button", className: "btn small", textContent: text, ariaLabel: `${label} for ${campaign.name}` });
   const el = {
     world: h("span", { className: "world" }),
-    saved: h("span", { className: "row" }, h("span", { textContent: "Saved in the system keychain" })),
+    saved: h("span", { className: "row" }, h("span", { className: "status", textContent: "Saved in the system keychain" })),
     replace: button("Replace", "Replace key"),
     remove: button("Remove", "Remove key"),
-    removed: h("span", { className: "row" }, h("span", { textContent: "Removed when you save" })),
+    removed: h("span", { className: "row" }, h("span", { className: "status", textContent: "Removed when you save" })),
     undo: button("Undo", "Keep key"),
     entry: h("span", { className: "row" }),
-    input: h("input", { type: "password", autocomplete: "off", spellcheck: false, ariaLabel: `API key for ${campaign.name}` }),
+    input: h("input", { type: "password", autocomplete: "off", spellcheck: false, placeholder: "API key", ariaLabel: `API key for ${campaign.name}` }),
     cancel: button("Cancel", "Keep the saved key"),
   };
   el.saved.append(el.replace, el.remove);

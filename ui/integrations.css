@@ -1,3 +1,24 @@
+/* A Settings panel: the dialog shows through, and the app sizes the frame to the content. */
+html,
+body {
+  height: auto;
+  background: transparent;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 2px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .campaigns {
   display: flex;
   flex-direction: column;
@@ -5,7 +26,7 @@
 
 .campaign {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
   align-items: center;
   gap: var(--space-3);
   min-height: var(--control-height-lg);
@@ -36,6 +57,10 @@
 .campaign .key input {
   flex: 1;
   min-width: 10em;
+}
+
+.campaign .key .status {
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 560px) {
