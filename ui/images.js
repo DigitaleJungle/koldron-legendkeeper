@@ -1,0 +1,44 @@
+// Pictures from LegendKeeper (page pictures, images in the text), kept as the addon's files so they show offline, and
+// shown as blob: URLs (the page's own policy blocks remote images). `call` is koldron.js's.
+
+/** The hosts the manifest lets the addon fetch pictures from (`net:<host>`). */
+const HOSTS = ["assets.legendkeeper.com"];
+const TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
+
+/** FNV-1a, twice with different starts: a short, stable file name for an address (not for security). */
+function hash(text) {
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    b = Math.imul(b ^ text.charCodeAt(i), 0x811c9dc5) >>> 0;
+  }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
+
+/** Where a picture is kept, `{ name, type }`, or null when it isn't one the addon can fetch: https from an allowed
+ *  host, and a picture file. */
+export function imageFile(campaign, address) {
+  let url;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  const ext = url.pathname.split(".").pop().toLowerCase();
+  if (url.protocol !== "https:" || !HOSTS.includes(url.hostname) || !TYPES[ext]) return null;
+  return { name: `${campaign}.img.${hash(address)}.${ext}`, type: TYPES[ext] };
+}
+
+/** The picture at `address` as a blob: URL, downloaded the first time; null when it can't be shown. */
+// shortcut: a picture replaced in LegendKeeper leaves its old file behind; Remove (or a key for another world) clears them.
+export async function imageUrl(call, campaign, address) {
+  const file = imageFile(campaign, address);
+  if (!file) return null;
+  let bytes = await call("storage.getFile", file.name);
+  if (!bytes) {
+    bytes = await call("net.fetch", address);
+    await call("storage.putFile", file.name, bytes.slice(0));
+  }
+  return URL.createObjectURL(new Blob([bytes], { type: file.type }));
+}

@@ -56,9 +56,11 @@ Manifest: `"library": { "label": "LegendKeeper", "entry": "ui/library.html", "si
 - Page body: port `Blocks.svelte` to DOM rendering of text, headings, lists, tables, callouts, columns, images, infoboxes and key-value blocks. Hidden content and GM secrets are shown, marked hatched as in DM Companion. Anything else says it can't be shown here, with Open in LegendKeeper.
 - Side panel: tags, aliases and properties.
 - Images: `net.fetch` from `assets.legendkeeper.com`, kept with `storage.putFile`, shown as `blob:` URLs (the page's CSP blocks remote images).
+- Web links: links into LegendKeeper open in the browser; others show their address next to the text, as an addon can only open hosts its manifest names (`links:<host>`).
+- When the world was synced shows as text next to Refresh all (Koldron has no hover tooltips).
 
 Sub-phases, each one shippable:
-1. Tree, text pages, side panel.
+1. Tree, text pages, side panel. (done, 0.4.0)
 2. Map tabs: port `maps.js`, `MapView` and `icons.js` with the icon mapping. Tiles from `tiles.legendkeeper.com` via `net.fetch` and `blob:`; offline, the kept full image.
 3. Timeline tabs: list, lanes, calendar. Port `timeline.js` and `calendar.js` with their tests.
 4. Board tabs: board and image grid. Port `boards.js`.

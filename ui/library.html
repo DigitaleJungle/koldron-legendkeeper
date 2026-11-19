@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>LegendKeeper</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="library.css" />
+    <script type="module" src="library.js"></script>
+  </head>
+  <body>
+    <!-- No world to show yet: loading, no keys, a campaign to pick, or an error. -->
+    <div id="message" class="message">
+      <p id="message-text" class="muted" role="status">Loading…</p>
+      <ul id="picker" class="picker" hidden></ul>
+    </div>
+
+    <div id="reader" class="reader" hidden>
+      <nav id="side" class="side" aria-label="Pages">
+        <input id="filter" type="search" placeholder="Filter pages" aria-label="Filter pages" autocomplete="off" />
+        <p id="tree-empty" class="muted" hidden></p>
+        <div id="tree"></div>
+      </nav>
+
+      <div class="main">
+        <header id="bar" class="bar">
+          <div class="title-block">
+            <select id="campaign" aria-label="Campaign" hidden></select>
+            <h1 id="title">LegendKeeper</h1>
+            <nav aria-label="Where this page is"><ol id="crumbs" class="crumbs"></ol></nav>
+          </div>
+          <div class="actions">
+            <span id="progress" class="muted" role="status" hidden></span>
+            <span id="badge" class="badge" hidden></span>
+            <span id="sync-info" class="muted"></span>
+            <button type="button" id="refresh" class="btn">Refresh all</button>
+            <button type="button" id="cancel" class="btn" hidden>Cancel</button>
+            <button type="button" id="open" class="btn" hidden>Open in LegendKeeper ↗</button>
+          </div>
+          <div id="tabs" class="tabs" role="tablist" aria-label="Page tabs" hidden></div>
+        </header>
+
+        <div class="content">
+          <article id="page" class="page"></article>
+          <aside id="panel" class="panel" aria-label="Properties" hidden></aside>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

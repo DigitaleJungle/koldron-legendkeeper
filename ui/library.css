@@ -1,0 +1,466 @@
+/* The reader: the page tree in the side column (hidden by the Library header's button), the page beside it with its
+   properties on the right. The page scrolls itself; the tree scrolls on its own. */
+:root {
+  --side-width: 260px;
+  --panel-width: 300px;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* Stripes on what's hidden from players. */
+  --color-hatch: color-mix(in srgb, var(--color-danger) 18%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+}
+
+body {
+  overflow: hidden;
+}
+
+.hatched {
+  background-image: repeating-linear-gradient(-45deg, var(--color-hatch) 0 2px, transparent 2px var(--space-2));
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.reader {
+  display: grid;
+  grid-template-columns: var(--side-width) minmax(0, 1fr);
+  height: 100%;
+}
+
+.sidebar-hidden .reader {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sidebar-hidden .side {
+  display: none;
+}
+
+/* ---- The page tree ---- */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4) var(--space-3) var(--corner-clearance);
+  border-right: var(--border-width) solid var(--color-border);
+  overflow-y: auto;
+}
+
+.side input {
+  width: 100%;
+}
+
+.side ul {
+  display: flex;
+  flex-direction: column;
+}
+
+.side ul.nested {
+  padding-left: var(--space-4);
+}
+
+.side .row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.twisty {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+button.twisty.open {
+  transform: rotate(90deg);
+}
+
+.side a {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.side a:hover {
+  background: var(--color-surface-sunken);
+}
+
+.side a[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-link);
+  font-weight: var(--weight-semibold);
+}
+
+.side .path {
+  display: block;
+  font-size: var(--text-xs);
+}
+
+/* ---- The page ---- */
+
+.main {
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6) var(--space-3);
+  background-color: var(--color-bg);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.crumbs li + li::before {
+  content: "›";
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.badge {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: var(--space-1);
+}
+
+.tab {
+  padding: var(--space-1) var(--space-3);
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--panel-width);
+  align-items: start;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6) var(--space-7);
+}
+
+@media (max-width: 1000px) {
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Page text (blocks.js) ---- */
+
+.page,
+.panel,
+.page blockquote,
+.page .callout,
+.page details,
+.page .column,
+.titled,
+.secret,
+.infobox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: var(--reading-width);
+}
+
+.page {
+  line-height: var(--leading-normal);
+}
+
+.page .layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.page .column {
+  flex: 1 1 0;
+  min-width: min(100%, 220px);
+}
+
+.page .heading {
+  margin: var(--space-3) 0 0;
+  line-height: var(--leading-tight);
+}
+
+h2.heading {
+  font-size: var(--text-xl);
+}
+
+h3.heading {
+  font-size: var(--text-lg);
+}
+
+.bold {
+  font-weight: var(--weight-semibold);
+}
+.italic {
+  font-style: italic;
+}
+.underline {
+  text-decoration: underline;
+}
+.strike {
+  text-decoration: line-through;
+}
+.sub {
+  vertical-align: sub;
+  font-size: var(--text-xs);
+}
+.sup {
+  vertical-align: super;
+  font-size: var(--text-xs);
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+pre {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  overflow-x: auto;
+}
+
+blockquote {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-border-strong);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.page ul:not(.page-links):not(.tasks):not(.tags):not(.meter),
+.page ol {
+  margin: 0;
+  padding-left: var(--space-6);
+  list-style: revert;
+}
+
+.tasks input {
+  margin-right: var(--space-2);
+}
+
+hr {
+  width: 100%;
+  border: none;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.table {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.callout {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}
+
+.callout.warning {
+  background: var(--color-warning-soft);
+}
+
+details summary {
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+}
+
+.secret {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) dashed var(--color-danger);
+  border-radius: var(--radius-md);
+}
+
+.hidden-part {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.bar.hatched {
+  background-color: var(--color-bg);
+}
+
+.infobox {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.title {
+  font-weight: var(--weight-semibold);
+}
+
+.titled {
+  gap: var(--space-1);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+dt {
+  color: var(--color-text-muted);
+}
+
+dd {
+  margin: 0;
+}
+
+.picture img {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.page-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tags li {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-xs);
+}
+
+.missing,
+.not-shown {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.address {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Links to other pages read as lore links: the text colour with a dotted underline that turns solid on hover. */
+.mention,
+.page-links a,
+.crumbs a {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.mention:hover,
+.mention:focus-visible,
+.page-links a:hover,
+.crumbs a:hover {
+  text-decoration-style: solid;
+}
+
+.web {
+  color: var(--color-link);
+}
+
+.web::after {
+  content: " ↗";
+}
