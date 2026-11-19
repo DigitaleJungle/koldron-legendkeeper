@@ -52,7 +52,7 @@ Module `ui/sync.js` (done, 0.3.0), called from the reader's page. No worker: the
 LegendKeeper is campaign based: the reader is a screen in the campaign's sidebar (Koldron's `campaign` manifest entry, added to the core in Koldron 0.7.3 for this), not a Library tab.
 
 Manifest: `"campaign": { "label": "LegendKeeper", "icon": "world", "entry": "ui/reader.html", "sidebar": true }`.
-- The campaign comes from the page's context. Without a key for it, the screen says to add one in Settings → Integrations → LegendKeeper.
+- The campaign comes from the page's context. The sidebar item shows only in campaigns with a key: the manifest's `"visible": false` hides it everywhere, and the Integrations panel shows or hides it per campaign (`campaign.setVisible`, Koldron 0.7.4) when it opens and after Save. Reached anyway (an old address), Koldron goes to the campaign's Home.
 - State (`ui.navigate`): `p=<pageId>&t=<tabId>`. Without a page: the last page read, else the world's home page, else the first top-level page.
 - Koldron's campaign header has the button that hides the page tree (`sidebar: true`).
 - Side column: a filter and the page tree. Port `tree.js` and `PageTree`.

@@ -2,7 +2,7 @@
   "api": 1,
   "id": "legendkeeper",
   "name": "LegendKeeper",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "license": "MPL-2.0",
   "permissions": [
     "secrets",
@@ -21,6 +21,7 @@
     "label": "LegendKeeper",
     "icon": "world",
     "entry": "ui/reader.html",
-    "sidebar": true
+    "sidebar": true,
+    "visible": false
   }
 }

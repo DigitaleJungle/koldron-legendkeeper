@@ -82,6 +82,11 @@ function changed(row) {
   render(row);
 }
 
+/** The reader's sidebar item shows only in campaigns with a key (it starts hidden: the manifest's `visible: false`). */
+async function showReaders() {
+  for (const row of rows) await call("campaign.setVisible", row.campaign.id, row.keySaved);
+}
+
 function showError(e) {
   $("error").textContent = e ? String(e.message ?? e) : "";
   $("error").hidden = !e;
@@ -108,6 +113,7 @@ onSettings(async (action) => {
       data = await loadData(call);
       for (const row of rows) row.keySaved = !!(await call("secrets.get", keyName(row.campaign.id)).catch(() => row.keySaved));
       rows.forEach(render);
+      await showReaders();
     }
   }
   for (const row of rows) {
@@ -129,6 +135,7 @@ useTheme();
     rows = campaigns.map(buildRow);
     await Promise.all(rows.map(async (r) => (r.keySaved = !!(await call("secrets.get", keyName(r.campaign.id))))));
     rows.forEach(render);
+    await showReaders(); // also for keys saved before the item could be hidden
     $("campaigns").replaceChildren(...rows.map((r) => r.el.root));
     $("campaigns").hidden = rows.length === 0;
     $("empty").hidden = rows.length > 0;
