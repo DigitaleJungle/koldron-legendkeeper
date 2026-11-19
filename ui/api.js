@@ -34,7 +34,7 @@ export async function get(net, key, path, query = {}, wait = sleep) {
     try {
       bytes = await net(url, { headers: { Authorization: `Bearer ${key}` } });
     } catch (e) {
-      if (statusOf(e) !== 429) throw new Error(errorText(e));
+      if (statusOf(e) !== 429) throw Object.assign(new Error(errorText(e)), { status: statusOf(e) });
       if (attempt === BUSY_WAITS.length) throw new Error("LegendKeeper is busy. Try again in a few minutes.");
       await wait(BUSY_WAITS[attempt]);
     }

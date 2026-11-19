@@ -29,8 +29,8 @@ Module `ui/api.js`: `get(key, path, query)` and `all(key, path, onProgress)`, wh
 - `net.fetch` refuses an error status, so the `Retry-After` header of a 429 can't be read. On a 429, wait 10, then 30, then 60 seconds, and give up with "LegendKeeper is busy. Try again in a few minutes."
 - Tests use a mocked `call`.
 
-Storage layout. `storage.set` holds `{ active, worlds: { [campaignId]: World }, pins: { [campaignId]: [pageId] }, lastPage: { [campaignId]: pageId } }`. Files (`storage.putFile`, names are ASCII without folders):
-- `<campaignId>.tree.json`, `<campaignId>.links.json`, `<campaignId>.calendars.json`
+Storage layout. `storage.set` holds `{ worlds: { [campaignId]: World }, pins: { [campaignId]: [pageId] }, lastPage: { [campaignId]: pageId } }`. Files (`storage.putFile`, names are ASCII without folders):
+- `<campaignId>.tree.json`, `<campaignId>.calendars.json`, and `<campaignId>.index.json` (per page: `updatedAt`, which map/timeline/board tabs have data, and its links, for backlinks)
 - `<campaignId>.page.<pageId>.json`: one per page, with the resource, blocks, maps, timelines and boards, as DM Companion's `Page`
 - `<campaignId>.img.<hash>.<ext>`: pictures and map images kept for offline use
 
@@ -40,12 +40,12 @@ Done when: a key can be added, replaced and removed per campaign, survives a res
 
 ## Phase 2: Sync
 
-Module `ui/sync.js`, run in a classic worker from a `blob:` URL so the app stays responsive. The worker posts calls back to the page.
-- Port of `sync`: `GET projects/<id>` (name, `homeResourceId`), then `/calendars`, then all `/resources` without templates. Fetch only pages whose `updatedAt` changed, or that are missing a map, timeline or board tab. Save each page at once, delete pages that are gone, rebuild links, write the tree, and set `syncedAt`.
+Module `ui/sync.js` (done, 0.3.0), called from the reader's page. No worker: the sync spends its time waiting on `net.fetch`, which doesn't block the app.
+- Port of `sync`: `GET projects/<id>` (name, `homeResourceId`), then `/calendars`, then all `/resources` without templates. Fetch only pages whose `updatedAt` changed, or that are missing a map, timeline or board tab (compared against the index, not the page files). Save each page at once and the index every 25 pages, delete pages that are gone, write the tree, and set `syncedAt`.
 - Also `fetch_blocks`, `fetch_maps`, `fetch_timelines` and `fetch_boards`, with the same endpoints as the Rust code.
 - Port of `check_page`: one request when a page opens. If the page changed, download it again.
 - Progress (stage, done, total) and Cancel. A cancelled or failed sync keeps the pages it got.
-- Tests: change detection (`Stamp.has_all_of`), template filtering, links index, page image URL. Port the matching Rust tests.
+- Tests: change detection, template filtering, links, a full sync and a cancelled one against a fake LegendKeeper, and `checkPage`. Page pictures move to Phase 3, where they're shown.
 
 ## Phase 3: Reader (Library tab)
 
