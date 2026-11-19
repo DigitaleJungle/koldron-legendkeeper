@@ -69,9 +69,11 @@ function render(row) {
   const { el, keySaved, replacing, removing } = row;
   const world = data.worlds[row.campaign.id];
   el.world.textContent = world ? (keySaved ? world.name : `${world.name} · key missing`) : "—";
-  el.saved.hidden = !keySaved || replacing || removing;
+  // A world whose key went missing can still be removed (or given a new key with Replace).
+  const linked = keySaved || !!world;
+  el.saved.hidden = !linked || replacing || removing;
   el.removed.hidden = !removing;
-  el.entry.hidden = (keySaved && !replacing) || removing;
+  el.entry.hidden = (linked && !replacing) || removing;
   el.cancel.hidden = !replacing;
 }
 
