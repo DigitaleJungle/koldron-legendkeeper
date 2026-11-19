@@ -346,7 +346,12 @@ async function arrive(c) {
     shownPage = null;
     expanded.clear();
     $("filter").value = "";
-    loading = loadLinked(c).then(loadWorld);
+    loading = loadLinked(c)
+      .then(loadWorld)
+      .catch((e) => {
+        campaign = null; // the next context tries again
+        throw e;
+      });
   }
   await loading;
   if (campaign !== c) return;
