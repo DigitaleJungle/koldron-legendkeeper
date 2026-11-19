@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageText, publishSearch, searchEntry } from "./search.js";
+import { pageText, publishSearch, searchEntry, withinLimits } from "./search.js";
 
 const page = {
   resource: {
@@ -32,14 +32,21 @@ describe("search entries", () => {
     expect([[...long.name].length, long.tags.length, [...long.text].length, [...long.summary].length]).toEqual([500, 50, 20_000, 300]);
   });
 
-  it("are sent for every linked campaign at once", async () => {
+  it("are sent at once for every campaign with a key, not one whose key went missing", async () => {
     const sent = [];
-    const files = { "a.search.json": { p1: { id: "a:p1" } }, "b.search.json": { p2: { id: "b:p2" }, p3: { id: "b:p3" } } };
+    const files = { "a.search.json": { p1: { id: "a:p1", text: "" } }, "b.search.json": { p2: { id: "b:p2", text: "" }, p3: { id: "b:p3", text: "" } }, "z.search.json": { p9: { id: "z:p9", text: "" } } };
     const call = async (name, value) => {
-      if (name === "storage.get") return { worlds: { a: {}, b: {} } };
+      if (name === "storage.get") return { worlds: { a: {}, b: {}, z: {} } };
+      if (name === "secrets.get") return value === "key-z" ? null : "k";
       if (name === "search.setEntries") return void sent.push(value);
     };
     await publishSearch(call, async (_call, file) => files[file] ?? null);
     expect(sent[0].map((e) => e.id)).toEqual(["a:p1", "b:p2", "b:p3"]);
+  });
+
+  it("shorten every text alike when all of it would pass Koldron's limit", () => {
+    const entries = [{ id: "1", text: "a".repeat(80) }, { id: "2", text: "b".repeat(10) }, { id: "3", text: "c".repeat(60) }];
+    expect(withinLimits(entries, 1000).map((e) => e.text.length)).toEqual([80, 10, 60]); // under the budget: as they are
+    expect(withinLimits(entries, 90).map((e) => e.text.length)).toEqual([30, 10, 30]);
   });
 });

@@ -1,7 +1,7 @@
 // LegendKeeper pages in Koldron's global search (`search.setEntries`). Each campaign keeps its pages' entries in
 // `<campaign>.search.json` (page id → entry), updated by a sync for the pages it downloads; publishing sends every
 // linked campaign's entries at once, as Koldron replaces them all. `call` is koldron.js's, passed in for tests.
-import { loadData } from "./worlds.js";
+import { keyName, loadData } from "./worlds.js";
 
 const MAX_TEXT = 20_000; // Koldron's limits per entry, in characters
 const MAX_SUMMARY = 300;
@@ -9,6 +9,7 @@ const MAX_TAGS = 50;
 const MAX_TAG = 100;
 const MAX_NAME = 500;
 const MAX_ENTRIES = 50_000;
+const MAX_TOTAL_TEXT = 40_000_000;
 // The fields that hold what a reader sees: text runs, titles, keys, names, dates, board text.
 const TEXT_FIELDS = new Set(["text", "title", "key", "name", "formattedStart", "formattedEnd"]);
 
@@ -52,12 +53,27 @@ export function searchEntry(campaign, page) {
   };
 }
 
-/** Sends every linked campaign's entries to Koldron's search. A campaign without a world (no key) has none. */
+/** The entries to send: at most Koldron's count, and their text shortened alike when all of it together would pass
+ *  `budget` characters (Koldron refuses the whole list past 50 MB; the budget leaves room for names and characters
+ *  that take more than one byte). */
+export function withinLimits(entries, budget = MAX_TOTAL_TEXT) {
+  // shortcut: past Koldron's 50,000 entries the rest are left out; split a world's search per campaign screen if a
+  // DM ever has that many pages.
+  const kept = entries.slice(0, MAX_ENTRIES);
+  const total = kept.reduce((n, e) => n + e.text.length, 0);
+  if (total <= budget) return kept;
+  const share = Math.floor(budget / kept.length);
+  return kept.map((e) => (e.text.length > share ? { ...e, text: clip(e.text, share) } : e));
+}
+
+/** Sends the entries of every campaign with a key to Koldron's search (one whose key went missing has none: its
+ *  reader is hidden too). */
 export async function publishSearch(call, readJson) {
   const { worlds } = await loadData(call);
   const entries = [];
-  for (const campaign of Object.keys(worlds)) entries.push(...Object.values((await readJson(call, searchFile(campaign))) ?? {}));
-  // shortcut: past Koldron's 50,000 entries the rest are left out; split a world's search per campaign screen if a
-  // DM ever has that many pages.
-  await call("search.setEntries", entries.slice(0, MAX_ENTRIES));
+  for (const campaign of Object.keys(worlds)) {
+    if (!(await call("secrets.get", keyName(campaign)))) continue;
+    entries.push(...Object.values((await readJson(call, searchFile(campaign))) ?? {}));
+  }
+  await call("search.setEntries", withinLimits(entries));
 }

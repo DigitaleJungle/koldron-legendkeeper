@@ -41,6 +41,7 @@ function h(tag, { dataset, ...props } = {}, ...children) {
 const stateOf = (p) => new URLSearchParams(Object.entries(p).filter(([, v]) => v)).toString();
 const go = (p, replace = false) => call("ui.navigate", stateOf(p), replace).catch(() => {});
 const notify = (message) => call("ui.notify", message).catch(() => {});
+const searchFailed = (e) => notify(`Couldn't update search. ${e.message}`);
 const world = () => linked;
 
 // ---- Showing a message instead of the reader ----------------------------------------------------------------------
@@ -352,7 +353,7 @@ async function showPage() {
   if (newer) {
     current = newer;
     await loadWorld();
-    publishSearch(call, readJson).catch(() => {}); // search keeps the older text until the next try
+    publishSearch(call, readJson).catch(searchFailed); // search keeps the older text until the next try
   }
   renderPage(); // a page that wasn't downloaded and still isn't now says so
 }
@@ -373,7 +374,7 @@ async function refresh() {
     syncing = null;
   }
   // A cancelled or failed sync keeps the pages it got; show them (and make them findable) either way.
-  publishSearch(call, readJson).catch(() => {});
+  publishSearch(call, readJson).catch(searchFailed);
   if (c !== campaign) return;
   await loadLinked(c).catch(() => {});
   await loadWorld();
