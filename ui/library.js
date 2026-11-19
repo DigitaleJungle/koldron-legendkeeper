@@ -173,7 +173,7 @@ function renderPage() {
   tabs.hidden = true;
   panel.hidden = !current;
   if (!place.p) return page.replaceChildren(h("p", { className: "muted", textContent: tree.byId.size ? "Pick a page on the left." : "" }));
-  if (!current) return page.replaceChildren(h("p", { className: "muted", role: "status", textContent: navigator.onLine ? "Loading…" : "This page isn't downloaded yet." }));
+  if (!current) return page.replaceChildren(h("p", { className: "muted", role: "status", textContent: checking ? "Loading…" : "This page isn't downloaded yet." }));
 
   const ctx = context();
   const documents = [...(current.resource.documents ?? [])].sort(byRank);
@@ -237,6 +237,7 @@ async function loadWorld() {
 
 let shownPage = null; // the page asked for last, so a slow load can't show an older page
 let remembered = null;
+let checking = false; // asking LegendKeeper about the open page
 async function showPage() {
   const [c, p, t] = [campaign, place.p, place.t];
   const key = `${c}/${p}`;
@@ -246,7 +247,7 @@ async function showPage() {
   if (opened) {
     shownPage = key;
     current = null;
-    renderPage();
+    checking = !!p && navigator.onLine && !syncing; // a missing page says "Loading…" until LegendKeeper was asked
     const page = p ? await readJson(call, pageFile(c, p)) : null;
     if (shownPage !== key) return;
     current = page;
@@ -259,13 +260,15 @@ async function showPage() {
   }
   // A page just opened: ask LegendKeeper whether it changed (one request). Offline, or on any failure, the
   // downloaded copy stays.
-  if (!opened || !navigator.onLine || syncing) return;
+  if (!opened || !checking) return;
   const newer = await checkPage(call, c, p).catch(() => null);
-  if (newer && shownPage === key) {
+  if (shownPage !== key) return;
+  checking = false;
+  if (newer) {
     current = newer;
     await loadWorld();
-    renderPage();
   }
+  renderPage(); // a page that wasn't downloaded and still isn't now says so
 }
 
 async function refresh() {
