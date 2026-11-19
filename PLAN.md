@@ -1,0 +1,90 @@
+# LegendKeeper addon: implementation plan
+
+Port of DM Companion's LegendKeeper reader to a Koldron addon. Reference code (read only): DM Companion's `src-tauri/src/commands/legendkeeper.rs` and `src/lib/views/legendkeeper/`, and section 05 of its `SPEC.md`.
+
+Ground rules:
+- LegendKeeper is read-only: only GET requests to `https://www.legendkeeper.com/api/v3/`.
+- Keys only in the keychain (`secrets.*`), never in `storage.*` or a message.
+- Plain JS modules, no build step, like `ddb-sync` and `local-pdfs`. Pure logic in modules with Vitest tests (`npx vitest run` in the Koldron repo against this folder, as the other addons do).
+- Every view handles empty, loading and error states. Follow the app's theme (`?theme=`) and Animations (`?motion=`).
+
+## Phase 1: Settings → Integrations → LegendKeeper
+
+Manifest: `"settings": { "section": "integrations", "entry": "ui/integrations.html" }`.
+
+The panel, headed **LegendKeeper** (no on/off switch: Settings → Addons already disables the addon):
+- One line on where a key comes from: LegendKeeper → Project Settings → Developers → API Keys. It needs a paid LegendKeeper plan. The key's role decides what's read: Admin also reads hidden pages and GM secrets, Member doesn't.
+- One row per active campaign (`campaigns.list`): the campaign's name, its linked world, and the key.
+  - **No key:** a password field for the key.
+  - **Key saved:** "Saved in the system keychain", with **Replace** (the field again, with Cancel) and **Remove** ("Removed when you save", with Undo).
+  - **Key saved but missing from the keychain:** "Key missing", with the field.
+- No campaigns: "No campaigns yet."
+
+Saving follows Koldron's Settings dialog, like the DriveThruRPG panel. A change calls `ui.setUnsaved(true)`. On the `settings` event:
+- **save:** for each new key, `GET projects` with `Authorization: Bearer <key>`. The first project is the world: keep its id and name. Then `secrets.set("key-<campaignId>", key)`, and save the world in `storage` under `worlds[campaignId] = { projectId, name, syncedAt: null, homeId: null }`. A key for another world than before clears that campaign's cache. For a removed key, `secrets.delete`, drop the world, and delete the campaign's cached files. Answer `ui.settingsDone(id, null)`, or the first error, with the campaign's name.
+- **discard:** throw away the edits and answer `ui.settingsDone(id, null)`.
+- Error texts as DM Companion's `status_error`: 401 key not accepted, 402 needs a paid plan, 403 the role can't read this, other errors "LegendKeeper answered with error …". `net.fetch` puts the status in its error message, so read it from there.
+
+Module `ui/api.js`: `get(key, path, query)` and `all(key, path, onProgress)`, which follows `nextCursor` with `limit=100`.
+- `net.fetch` refuses an error status, so the `Retry-After` header of a 429 can't be read. On a 429, wait 10, then 30, then 60 seconds, and give up with "LegendKeeper is busy. Try again in a few minutes."
+- Tests use a mocked `call`.
+
+Storage layout. `storage.set` holds `{ active, worlds: { [campaignId]: World }, pins: { [campaignId]: [pageId] }, lastPage: { [campaignId]: pageId } }`. Files (`storage.putFile`, names are ASCII without folders):
+- `<campaignId>.tree.json`, `<campaignId>.links.json`, `<campaignId>.calendars.json`
+- `<campaignId>.page.<pageId>.json`: one per page, with the resource, blocks, maps, timelines and boards, as DM Companion's `Page`
+- `<campaignId>.img.<hash>.<ext>`: pictures and map images kept for offline use
+
+Known limit: Koldron doesn't tell addons when a campaign is deleted, so its key and cache stay. The panel shows only active campaigns. Cleaning up orphans automatically would also hit archived campaigns, so it isn't done.
+
+Done when: a key can be added, replaced and removed per campaign, survives a restart, is checked with LegendKeeper on Save, and a bad key shows the right error in the dialog.
+
+## Phase 2: Sync
+
+Module `ui/sync.js`, run in a classic worker from a `blob:` URL so the app stays responsive. The worker posts calls back to the page.
+- Port of `sync`: `GET projects/<id>` (name, `homeResourceId`), then `/calendars`, then all `/resources` without templates. Fetch only pages whose `updatedAt` changed, or that are missing a map, timeline or board tab. Save each page at once, delete pages that are gone, rebuild links, write the tree, and set `syncedAt`.
+- Also `fetch_blocks`, `fetch_maps`, `fetch_timelines` and `fetch_boards`, with the same endpoints as the Rust code.
+- Port of `check_page`: one request when a page opens. If the page changed, download it again.
+- Progress (stage, done, total) and Cancel. A cancelled or failed sync keeps the pages it got.
+- Tests: change detection (`Stamp.has_all_of`), template filtering, links index, page image URL. Port the matching Rust tests.
+
+## Phase 3: Reader (Library tab)
+
+Manifest: `"library": { "label": "LegendKeeper", "entry": "ui/library.html", "sidebar": true }`.
+- State (`ui.navigate`): `c=<campaignId>&p=<pageId>&t=<tabId>`. Without a campaign, a picker of the campaigns with a key. With one but no page: the last page read, else the world's home page, else the first top-level page.
+- Side column: a filter and the page tree. Port `tree.js` and `PageTree`.
+- Header: title (with "Hidden" when it is), breadcrumb, tabs, Refresh all with progress and Cancel, "Offline" while offline, and **Open in LegendKeeper ↗** (`ui.openExternal`, an `app.legendkeeper.com` address).
+- Page body: port `Blocks.svelte` to DOM rendering of text, headings, lists, tables, callouts, columns, images, infoboxes and key-value blocks. Hidden content and GM secrets are shown, marked hatched as in DM Companion. Anything else says it can't be shown here, with Open in LegendKeeper.
+- Side panel: tags, aliases and properties.
+- Images: `net.fetch` from `assets.legendkeeper.com`, kept with `storage.putFile`, shown as `blob:` URLs (the page's CSP blocks remote images).
+
+Sub-phases, each one shippable:
+1. Tree, text pages, side panel.
+2. Map tabs: port `maps.js`, `MapView` and `icons.js` with the icon mapping. Tiles from `tiles.legendkeeper.com` via `net.fetch` and `blob:`; offline, the kept full image.
+3. Timeline tabs: list, lanes, calendar. Port `timeline.js` and `calendar.js` with their tests.
+4. Board tabs: board and image grid. Port `boards.js`.
+
+Icons: DM Companion uses Tabler Icons. Copy the subset the reader needs into `ui/vendor/`, with its MIT license noted in `LICENSE.md`.
+
+## Phase 4: Search
+
+Manifest: `"preview": "ui/preview.html"`, permission `search` (already declared).
+- After each sync, and after Settings changes, `search.setEntries` with one entry per page per campaign: `id` `<campaignId>:<pageId>`, `name` the title, `tags` its tags and aliases, `summary` the world's name, `text` the page's plain text (tabs, blocks, properties, map labels, timeline events, board text; at most 20,000 characters), and `state` the reader's state.
+- The limits are 50,000 entries and 50 MB in total. If a world is bigger, keep the newest pages and say so in the panel.
+- Preview page: the page's picture and first lines, with Open (`ui.openLibrary`).
+- Highlighting search words in the reader (DM Companion's `highlights.js`) needs the query, which Koldron doesn't pass to addons. Left out unless a core hook is added later.
+
+## Phase 5: Home widget (pinned pages)
+
+Manifest: `"home": { "label": "LegendKeeper", "entry": "ui/home.html" }`.
+- Context `{ campaign, width }`. Shows that campaign's pinned pages as picture tiles (the first sidebar image, else the banner, else the first letter), as many per row as the width allows. A click opens the page with `ui.openLibrary("c=…&p=…")`.
+- Pin and unpin from the reader's header.
+- No key for this campaign: one line saying to add one in Settings → Integrations, and the widget sets its height to fit. No pins: "No pinned pages."
+
+## Out of scope
+
+- Player display and removing GM secrets: Koldron has no player display.
+- Linking encounters or sessions to pages: needs Koldron hooks. Later.
+
+## Order and size
+
+Phase 1 is a small step. Phase 2 is about the size of `legendkeeper.rs` (around 600 lines of logic). Phase 3 is the bulk (about 3,000 lines of Svelte to port). Phases 4 and 5 are small. Bump the addon version (minor) after each phase.
