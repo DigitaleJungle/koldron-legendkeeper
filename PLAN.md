@@ -71,19 +71,19 @@ Sub-phases, each one shippable:
 
 Icons: DM Companion uses Tabler Icons. Copy the subset the reader needs into `ui/vendor/`, with its MIT license noted in `LICENSE.md`.
 
-## Phase 4: Search
+## Phase 4: Search (done, 0.9.0)
 
-Manifest: `"preview": "ui/preview.html"`, permission `search` (already declared).
-- After each sync, and after Settings changes, `search.setEntries` with one entry per page per campaign: `id` `<campaignId>:<pageId>`, `name` the title, `tags` its tags and aliases, `summary` the world's name, `text` the page's plain text (tabs, blocks, properties, map labels, timeline events, board text; at most 20,000 characters), and `state` the reader's state.
-- The limits are 50,000 entries and 50 MB in total. If a world is bigger, keep the newest pages and say so in the panel.
-- Preview page: the page's picture and first lines, with Open.
-- Needs a Koldron change first: an addon's search results and `ui.openLibrary` open its Library tab, and the reader has none now. A result (and the preview's Open) must open the addon's campaign screen in the campaign the entry belongs to, at its state. Ask before building it.
+Manifest: `"preview": "ui/preview.html"`, permission `search`. Uses Koldron 0.7.5's `campaign` field on search entries: an entry of a campaign is found like that campaign's characters and opens in the reader there.
+- One entry per downloaded page per linked campaign: `id` `<campaignId>:<pageId>`, `campaign`, `name` the title, `tags` its tags and aliases, `summary` its first 300 characters of text, `text` all of the page's text (tab names, blocks and properties, map labels, timeline events and dates, board text; secrets included; at most 20,000 characters), and `state` `p=<pageId>`.
+- Each campaign keeps its entries in `<campaign>.search.json`, updated by a sync for the pages it downloads (and filled in once for pages downloaded before Phase 4). Publishing reads one file per campaign and sends all at once: after Refresh all, after an opened page changed, and after Save in Settings (a removed key's pages leave search).
+- Past Koldron's 50,000 entries the rest are left out (a `shortcut:` in `search.js`).
+- Preview page: the page's picture, its aliases and its first lines; Koldron's own Open opens it.
 - Highlighting search words in the reader (DM Companion's `highlights.js`) needs the query, which Koldron doesn't pass to addons. Left out unless a core hook is added later.
 
 ## Phase 5: Home widget (pinned pages)
 
 Manifest: `"home": { "label": "LegendKeeper", "entry": "ui/home.html" }`.
-- Context `{ campaign, width }`. Shows that campaign's pinned pages as picture tiles (the first sidebar image, else the banner, else the first letter), as many per row as the width allows. A click opens the page in the reader: needs the same Koldron change as Phase 4 (opening the addon's campaign screen at a state, from the Home widget).
+- Context `{ campaign, width }`. Shows that campaign's pinned pages as picture tiles (the first sidebar image, else the banner, else the first letter), as many per row as the width allows. A click opens the page in the reader with Koldron's `ui.openCampaignScreen(campaign, state)` (hook B, designed, to build with this phase).
 - Pin and unpin from the reader's header.
 - No key for this campaign: one line saying to add one in Settings → Integrations, and the widget sets its height to fit. No pins: "No pinned pages."
 

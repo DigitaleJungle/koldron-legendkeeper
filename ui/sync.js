@@ -5,9 +5,11 @@
 //   <campaign>.index.json       per page: when it last changed, which map/timeline/board tabs have their data, and
 //                               which pages it links to (for backlinks); a sync compares this, not every page file
 //   <campaign>.page.<id>.json   one page: { updatedAt, resource, blocks, maps, timelines, boards }
+//   <campaign>.search.json      per page, its entry for Koldron's search (search.js)
 // `call` is koldron.js's, passed in so this runs in tests.
 import { all, get } from "./api.js";
 import { keyName, loadData, updateData } from "./worlds.js";
+import { searchEntry, searchFile } from "./search.js";
 
 const INDEX_EVERY = 25; // pages fetched between index saves, so a cancelled sync keeps most of what it got
 
@@ -159,6 +161,7 @@ export async function syncWorld(call, campaign, { onProgress = () => {}, cancel 
   const items = withoutTemplates(await all1(`${project}/resources`, (n) => onProgress({ stage: "tree", done: n, total: 0 })));
 
   const index = (await readJson(call, indexFile(campaign))) ?? {};
+  const search = (await readJson(call, searchFile(campaign))) ?? {};
   const changed = items.filter((item) => validId(item.id) && needsDownload(index[item.id], item));
   try {
     for (const [i, item] of changed.entries()) {
@@ -169,16 +172,26 @@ export async function syncWorld(call, campaign, { onProgress = () => {}, cancel 
       page.updatedAt = str(item, "updatedAt"); // as listed, which is what the next sync compares
       await writeJson(call, pageFile(campaign, item.id), page);
       index[item.id] = indexEntry(page);
+      search[item.id] = searchEntry(campaign, page);
       if ((i + 1) % INDEX_EVERY === 0) await writeJson(call, indexFile(campaign), index);
     }
   } finally {
     await writeJson(call, indexFile(campaign), index);
+    await writeJson(call, searchFile(campaign), search);
   }
 
   // Pages deleted in LegendKeeper go from the files too.
   const kept = new Set(items.map((i) => i.id));
   for (const id of Object.keys(index)) if (!kept.has(id)) delete index[id];
+  for (const id of Object.keys(search)) if (!kept.has(id)) delete search[id];
+  // Pages downloaded before search entries were kept get theirs now, from the copy already here (once).
+  for (const id of Object.keys(index)) {
+    if (search[id]) continue;
+    const page = await readJson(call, pageFile(campaign, id));
+    if (page) search[id] = searchEntry(campaign, page);
+  }
   await writeJson(call, indexFile(campaign), index);
+  await writeJson(call, searchFile(campaign), search);
   const prefix = `${campaign}.page.`;
   for (const f of await call("storage.listFiles")) {
     const id = f.name.startsWith(prefix) ? f.name.slice(prefix.length, -".json".length) : null;
@@ -202,5 +215,8 @@ export async function checkPage(call, campaign, id, { force = false } = {}) {
   const index = (await readJson(call, indexFile(campaign))) ?? {};
   index[id] = indexEntry(page);
   await writeJson(call, indexFile(campaign), index);
+  const search = (await readJson(call, searchFile(campaign))) ?? {};
+  search[id] = searchEntry(campaign, page);
+  await writeJson(call, searchFile(campaign), search);
   return page;
 }

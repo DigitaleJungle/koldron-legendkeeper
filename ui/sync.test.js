@@ -104,6 +104,7 @@ describe("syncing a world", () => {
     expect(Object.keys(file("c.page.b.json").maps)).toEqual(["atlas"]); // the map this key can't read is left out
     expect(file("c.index.json").a.links).toEqual(["b"]);
     expect(file("c.calendars.json")).toEqual([{ id: "cal" }]);
+    expect(file("c.search.json").a).toMatchObject({ id: "c:a", campaign: "c", state: "p=a" });
     expect(state.stored.worlds.c).toMatchObject({ name: "Eberron", homeId: "home" });
     expect(state.stored.worlds.c.syncedAt).toBeGreaterThan(0);
 
@@ -117,6 +118,7 @@ describe("syncing a world", () => {
     expect(state.requests.filter((r) => /^projects\/p\/resources\/[^/?]+$/.test(r)).sort()).toEqual(["projects/p/resources/a", "projects/p/resources/c"]);
     expect(file("c.page.b.json")).toBeUndefined();
     expect(Object.keys(file("c.index.json")).sort()).toEqual(["a", "c"]);
+    expect(Object.keys(file("c.search.json")).sort()).toEqual(["a", "c"]); // search entries follow the pages
   });
 
   it("skips a page deleted after the list was read", async () => {

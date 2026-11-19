@@ -4,6 +4,8 @@
 import { call, onSettings, setUnsaved, useTheme } from "./koldron.js";
 import { worldOf } from "./api.js";
 import { applyKeys, keyName, loadData } from "./worlds.js";
+import { publishSearch } from "./search.js";
+import { readJson } from "./sync.js";
 
 const $ = (id) => document.getElementById(id);
 const net = (url, options) => call("net.fetch", url, options);
@@ -119,6 +121,8 @@ onSettings(async (action) => {
       for (const row of rows) row.keySaved = !!(await call("secrets.get", keyName(row.campaign.id)).catch(() => row.keySaved));
       rows.forEach(render);
       await showReaders();
+      // A removed key's pages leave search; a new key's world becomes findable once the reader downloads it.
+      await publishSearch(call, readJson).catch((e) => showError(new Error(`Couldn't update search. ${e.message}`)));
     }
   }
   for (const row of rows) {

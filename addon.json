@@ -2,10 +2,11 @@
   "api": 1,
   "id": "legendkeeper",
   "name": "LegendKeeper",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "license": "MPL-2.0",
   "permissions": [
     "secrets",
+    "search",
     "campaigns:read",
     "net:www.legendkeeper.com",
     "net:assets.legendkeeper.com",
@@ -23,5 +24,6 @@
     "entry": "ui/reader.html",
     "sidebar": true,
     "visible": false
-  }
+  },
+  "preview": "ui/preview.html"
 }

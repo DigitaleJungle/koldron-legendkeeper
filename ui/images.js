@@ -50,6 +50,13 @@ export async function keepImage(call, campaign, address) {
   await call("storage.putFile", file.name, bytes); // a refusal (too big) stays marked: not downloaded again this session
 }
 
+/** A page's picture: its first sidebar image property with a picture, else its banner; null without one. */
+export function pagePicture(resource) {
+  const property = (resource?.properties ?? []).find((p) => p.kind === "image" && p.url)?.url;
+  const banner = resource?.banner?.enabled === true && resource.banner.url ? resource.banner.url : null;
+  return property ?? banner ?? null;
+}
+
 /** One blob: URL per picture file for as long as the page is open, so drawing a page again doesn't copy it again. */
 const shown = new Map();
 

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { imageFile, keepImage } from "./images.js";
+import { imageFile, keepImage, pagePicture } from "./images.js";
+
+describe("a page's picture", () => {
+  it("is its first sidebar image, else its banner", () => {
+    const both = { properties: [{ kind: "image", url: "" }, { kind: "image", url: "https://a/side.jpg" }], banner: { enabled: true, url: "https://a/banner.jpg" } };
+    expect(pagePicture(both)).toBe("https://a/side.jpg");
+    expect(pagePicture({ properties: [], banner: { enabled: true, url: "https://a/banner.jpg" } })).toBe("https://a/banner.jpg");
+    expect(pagePicture({ banner: { enabled: false, url: "https://a/banner.jpg" } })).toBeNull();
+  });
+});
 
 describe("keeping a map image", () => {
   it("downloads once, skips one already kept, retries after a network error, not after a refused save", async () => {

@@ -1,0 +1,24 @@
+/* In Koldron's search preview pane, under the result's name and Open: the pane shows through. */
+html,
+body {
+  height: auto;
+  background: transparent;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 2px;
+}
+
+.preview img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.preview p {
+  line-height: var(--leading-normal);
+}

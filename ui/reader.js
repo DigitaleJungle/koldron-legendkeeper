@@ -12,6 +12,7 @@ import { imageUrl } from "./images.js";
 import { renderMap } from "./mapview.js";
 import { renderTimeline } from "./timelineview.js";
 import { renderBoard } from "./boardview.js";
+import { publishSearch } from "./search.js";
 
 const $ = (id) => document.getElementById(id);
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -351,6 +352,7 @@ async function showPage() {
   if (newer) {
     current = newer;
     await loadWorld();
+    publishSearch(call, readJson).catch(() => {}); // search keeps the older text until the next try
   }
   renderPage(); // a page that wasn't downloaded and still isn't now says so
 }
@@ -370,7 +372,8 @@ async function refresh() {
   } finally {
     syncing = null;
   }
-  // A cancelled or failed sync keeps the pages it got; show them either way.
+  // A cancelled or failed sync keeps the pages it got; show them (and make them findable) either way.
+  publishSearch(call, readJson).catch(() => {});
   if (c !== campaign) return;
   await loadLinked(c).catch(() => {});
   await loadWorld();
