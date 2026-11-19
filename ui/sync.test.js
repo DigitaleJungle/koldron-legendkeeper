@@ -5,7 +5,8 @@ const json = (value) => new TextEncoder().encode(JSON.stringify(value)).buffer;
 const read = (buffer) => JSON.parse(new TextDecoder().decode(buffer));
 
 /** A fake Koldron (storage, files, the key) in front of a fake LegendKeeper project `p`, whose pages are `lk.pages`
- *  (id → resource) and whose tab data is `lk.docs` (path after `projects/p/` → answer; missing means 404). */
+ *  (id → resource) and whose tab data is `lk.docs` (path after `projects/p/` → answer; missing means 404). Pages in
+ *  `lk.gone` are listed but answer 404, as if deleted after the list was read. */
 function fake(lk) {
   const state = { stored: { worlds: { c: { projectId: "p", name: "Old", syncedAt: null, homeId: null } } }, files: new Map(), requests: [] };
   const answer = (path) => {
@@ -13,7 +14,7 @@ function fake(lk) {
     if (path === "projects/p/calendars") return { data: [{ id: "cal" }] };
     if (path.startsWith("projects/p/resources?")) return { data: Object.values(lk.pages), hasMore: false };
     const id = /^projects\/p\/resources\/([^/?]+)$/.exec(path)?.[1];
-    if (id && lk.pages[id]) return lk.pages[id];
+    if (id && lk.pages[id] && !lk.gone?.includes(id)) return lk.pages[id];
     const doc = lk.docs[path.replace("projects/p/", "").split("?")[0]];
     if (doc) return doc;
     throw new Error(`https://www.legendkeeper.com/api/v3/${path}: http status: 404`);
@@ -116,6 +117,15 @@ describe("syncing a world", () => {
     expect(state.requests.filter((r) => /^projects\/p\/resources\/[^/?]+$/.test(r)).sort()).toEqual(["projects/p/resources/a", "projects/p/resources/c"]);
     expect(file("c.page.b.json")).toBeUndefined();
     expect(Object.keys(file("c.index.json")).sort()).toEqual(["a", "c"]);
+  });
+
+  it("skips a page deleted after the list was read", async () => {
+    const lk = { pages: { a: page("a", "1"), b: page("b", "1") }, docs: { "resources/b/docs/b-doc/blocks": {} }, gone: ["a"] };
+    const { call, file } = fake(lk);
+    await syncWorld(call, "c");
+    expect(file("c.page.a.json")).toBeUndefined();
+    expect(file("c.page.b.json")).toBeDefined();
+    expect(file("c.tree.json")).toHaveLength(2);
   });
 
   it("keeps the pages it got when cancelled", async () => {

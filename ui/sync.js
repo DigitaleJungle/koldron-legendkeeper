@@ -80,6 +80,8 @@ export const indexEntry = (page) => ({
 
 /** Whether a page as listed must be downloaded: never downloaded, changed since, or one of its map, timeline or
  *  board tabs has no data yet. */
+// shortcut: trusts that editing a tab bumps its page's updatedAt; if edits don't show after Refresh all, compare each
+// tab's updatedAt (as checkPage does) instead. Opening a page catches it meanwhile.
 export function needsDownload(entry, listed) {
   if (!entry || entry.updatedAt !== str(listed, "updatedAt")) return true;
   return [...docsOf(listed, "map"), ...docsOf(listed, "time"), ...docsOf(listed, "board")].some((d) => !entry.has.includes(d));
@@ -163,7 +165,9 @@ export async function syncWorld(call, campaign, { onProgress = () => {}, cancel 
   try {
     for (const [i, item] of changed.entries()) {
       onProgress({ stage: "pages", done: i, total: changed.length });
-      const page = await fetchPage(get1, all1, project, item.id);
+      // A page deleted since the list was read is skipped; the next sync drops it.
+      const page = await unlessGone(() => fetchPage(get1, all1, project, item.id));
+      if (!page) continue;
       page.updatedAt = str(item, "updatedAt"); // as listed, which is what the next sync compares
       await writeJson(call, pageFile(campaign, item.id), page);
       index[item.id] = indexEntry(page);
