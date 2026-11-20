@@ -20,7 +20,7 @@
   },
   "campaign": {
     "label": "LegendKeeper",
-    "icon": "world",
+    "icon": "ui/legendkeeper.svg",
     "entry": "ui/reader.html",
     "sidebar": true,
     "visible": false
