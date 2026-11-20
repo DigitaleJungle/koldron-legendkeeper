@@ -3,7 +3,7 @@
 // LegendKeeper first: a refused key saves nothing.
 import { call, onSettings, setUnsaved, useTheme } from "./koldron.js";
 import { worldOf } from "./api.js";
-import { applyKeys, keyName, loadData } from "./worlds.js";
+import { applyKeys, keyName, loadData, updateData } from "./worlds.js";
 import { publishSearch } from "./search.js";
 import { readJson } from "./sync.js";
 
@@ -86,9 +86,13 @@ function changed(row) {
 
 /** The reader's sidebar item shows only in campaigns with a key (it starts hidden: the manifest's `visible: false`).
  *  A failure shows under the list; the keys stay manageable either way. */
+// Koldron keeps the choice: only campaigns whose reader changed are sent again (each one is a write to disk).
 async function showReaders() {
   try {
-    for (const row of rows) await call("campaign.setVisible", row.campaign.id, row.keySaved);
+    const shown = (await loadData(call)).readerShown ?? {};
+    const changed = rows.filter((r) => shown[r.campaign.id] !== r.keySaved);
+    for (const row of changed) await call("campaign.setVisible", row.campaign.id, row.keySaved);
+    if (changed.length) await updateData(call, (d) => (d.readerShown = { ...d.readerShown, ...Object.fromEntries(changed.map((r) => [r.campaign.id, r.keySaved])) }));
   } catch (e) {
     showError(new Error(`Couldn't show or hide LegendKeeper in the campaigns' sidebars. ${e.message}`));
   }
@@ -147,10 +151,10 @@ useTheme();
     $("campaigns").replaceChildren(...rows.map((r) => r.el.root));
     $("campaigns").hidden = rows.length === 0;
     $("empty").hidden = rows.length > 0;
+    $("loading").hidden = true;
     await showReaders(); // also for keys saved before the item could be hidden
   } catch (e) {
-    showError(e);
-  } finally {
     $("loading").hidden = true;
+    showError(e);
   }
 })();
