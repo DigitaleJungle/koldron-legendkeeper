@@ -392,7 +392,7 @@ async function refresh(how = {}) {
   await loadLinked(c).catch(() => {});
   await loadWorld();
   shownPage = null;
-  await arrive();
+  await arrive(c);
 }
 
 $("refresh").onclick = () => refresh();
