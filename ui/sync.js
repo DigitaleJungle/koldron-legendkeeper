@@ -82,8 +82,8 @@ export const indexEntry = (page) => ({
 
 /** Whether a page as listed must be downloaded: never downloaded, changed since, or one of its map, timeline or
  *  board tabs has no data yet. */
-// shortcut: trusts that editing a tab bumps its page's updatedAt; if edits don't show after Refresh all, compare each
-// tab's updatedAt (as checkPage does) instead. Opening a page catches it meanwhile.
+// shortcut: trusts that editing a tab bumps its page's updatedAt; if edits don't show after Refresh, compare each
+// tab's updatedAt (as checkPage does) instead. Opening a page, or refreshing it by hand, catches it meanwhile.
 export function needsDownload(entry, listed) {
   if (!entry || entry.updatedAt !== str(listed, "updatedAt")) return true;
   return [...docsOf(listed, "map"), ...docsOf(listed, "time"), ...docsOf(listed, "board")].some((d) => !entry.has.includes(d));
@@ -150,10 +150,10 @@ const saveWorld = (call, campaign, changes) =>
     if (data.worlds[campaign]) data.worlds[campaign] = { ...data.worlds[campaign], ...changes }; // unless the key was removed meanwhile
   });
 
-/** Downloads the pages that changed since the last sync, and drops the ones gone from LegendKeeper. `onProgress`
- *  hears `{ stage: "tree" | "pages", done, total }`; setting `cancel.cancelled` stops it at the next request. A
- *  cancelled or failed sync keeps the pages it got. */
-export async function syncWorld(call, campaign, { onProgress = () => {}, cancel = null } = {}) {
+/** Downloads the pages that changed since the last sync (every page with `all`), and drops the ones gone from
+ *  LegendKeeper. `onProgress` hears `{ stage: "tree" | "pages", done, total }`; setting `cancel.cancelled` stops it at
+ *  the next request. A cancelled or failed sync keeps the pages it got. */
+export async function syncWorld(call, campaign, { onProgress = () => {}, cancel = null, all: everyPage = false } = {}) {
   const { world, project, get1, all1 } = await connection(call, campaign, cancel);
   const detail = await get1(project);
   const calendars = await get1(`${project}/calendars`);
@@ -162,7 +162,7 @@ export async function syncWorld(call, campaign, { onProgress = () => {}, cancel 
 
   const index = (await readJson(call, indexFile(campaign))) ?? {};
   const search = (await readJson(call, searchFile(campaign))) ?? {};
-  const changed = items.filter((item) => validId(item.id) && needsDownload(index[item.id], item));
+  const changed = items.filter((item) => validId(item.id) && (everyPage || needsDownload(index[item.id], item)));
   try {
     for (const [i, item] of changed.entries()) {
       onProgress({ stage: "pages", done: i, total: changed.length });
@@ -199,6 +199,28 @@ export async function syncWorld(call, campaign, { onProgress = () => {}, cancel 
   }
   await writeJson(call, treeFile(campaign), items);
   await saveWorld(call, campaign, { name: str(detail, "name") ?? world.name, homeId: str(detail, "homeResourceId"), syncedAt: Date.now() });
+}
+
+/** Downloads the pages `ids` again, whatever their dates say; progress and cancelling as in syncWorld. A page gone from
+ *  LegendKeeper is skipped (the next sync drops it); a cancelled or failed refresh keeps the pages it got. */
+export async function refreshPages(call, campaign, ids, { onProgress = () => {}, cancel = null } = {}) {
+  const { project, get1, all1 } = await connection(call, campaign, cancel);
+  const index = (await readJson(call, indexFile(campaign))) ?? {};
+  const search = (await readJson(call, searchFile(campaign))) ?? {};
+  try {
+    for (const [i, id] of ids.entries()) {
+      onProgress({ stage: "pages", done: i, total: ids.length });
+      if (!validId(id)) continue;
+      const page = await unlessGone(() => fetchPage(get1, all1, project, id));
+      if (!page) continue;
+      await writeJson(call, pageFile(campaign, id), page);
+      index[id] = indexEntry(page);
+      search[id] = searchEntry(campaign, page);
+    }
+  } finally {
+    await writeJson(call, indexFile(campaign), index);
+    await writeJson(call, searchFile(campaign), search);
+  }
 }
 
 /** Asks LegendKeeper for one page (one request) and downloads it again when it or one of its tabs changed since the

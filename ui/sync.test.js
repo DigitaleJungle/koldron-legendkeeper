@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkPage, linksOf, needsDownload, stamps, syncWorld, withoutTemplates } from "./sync.js";
+import { checkPage, linksOf, needsDownload, refreshPages, stamps, syncWorld, withoutTemplates } from "./sync.js";
 
 const json = (value) => new TextEncoder().encode(JSON.stringify(value)).buffer;
 const read = (buffer) => JSON.parse(new TextDecoder().decode(buffer));
@@ -119,6 +119,24 @@ describe("syncing a world", () => {
     expect(file("c.page.b.json")).toBeUndefined();
     expect(Object.keys(file("c.index.json")).sort()).toEqual(["a", "c"]);
     expect(Object.keys(file("c.search.json")).sort()).toEqual(["a", "c"]); // search entries follow the pages
+  });
+
+  it("downloads unchanged pages again with all, or only the pages asked for", async () => {
+    const lk = { pages: { a: page("a", "1"), b: page("b", "1") }, docs: { "resources/a/docs/a-doc/blocks": { blocks: [] }, "resources/b/docs/b-doc/blocks": { blocks: [] } } };
+    const { state, call, file } = fake(lk);
+    await syncWorld(call, "c");
+    const pagesAsked = () => state.requests.filter((r) => /^projects\/p\/resources\/[^/?]+$/.test(r)).sort();
+    state.requests = [];
+    await syncWorld(call, "c", { all: true });
+    expect(pagesAsked()).toEqual(["projects/p/resources/a", "projects/p/resources/b"]);
+
+    lk.docs["resources/b/docs/b-doc/blocks"] = { blocks: [{ kind: "paragraph", content: [{ text: "New" }] }] };
+    state.requests = [];
+    await refreshPages(call, "c", ["b", "../x"]);
+    expect(pagesAsked()).toEqual(["projects/p/resources/b"]);
+    expect(file("c.page.b.json").blocks["b-doc"].blocks).toHaveLength(1);
+    expect(file("c.search.json").b.text).toContain("New");
+    expect(Object.keys(file("c.index.json")).sort()).toEqual(["a", "b"]);
   });
 
   it("skips a page deleted after the list was read", async () => {

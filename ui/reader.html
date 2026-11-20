@@ -18,6 +18,13 @@
     <div id="reader" class="reader" hidden>
       <nav id="side" class="side" aria-label="Pages">
         <input id="filter" type="search" placeholder="Filter pages" aria-label="Filter pages" autocomplete="off" />
+        <div id="picking" class="picking" hidden>
+          <p id="picked" class="muted" role="status"></p>
+          <div class="picking-actions">
+            <button type="button" id="refresh-picked" class="btn primary small">Refresh selected</button>
+            <button type="button" id="stop-picking" class="btn small">Cancel</button>
+          </div>
+        </div>
         <p id="tree-empty" class="muted" hidden></p>
         <div id="tree"></div>
       </nav>
@@ -32,7 +39,16 @@
             <span id="progress" class="muted" role="status" hidden></span>
             <span id="badge" class="badge" hidden></span>
             <span id="sync-info" class="muted"></span>
-            <button type="button" id="refresh" class="btn">Refresh all</button>
+            <div id="refresh-group" class="split">
+              <button type="button" id="refresh" class="btn">Refresh</button>
+              <button type="button" id="refresh-more" class="btn icon-only" aria-label="More ways to refresh" aria-haspopup="menu" aria-expanded="false" aria-controls="refresh-menu">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6" /></svg>
+              </button>
+              <div id="refresh-menu" class="menu" role="menu" aria-label="Refresh" hidden>
+                <button type="button" id="pick-pages" role="menuitem" tabindex="-1">Select pages to refresh…</button>
+                <button type="button" id="refresh-all" role="menuitem" tabindex="-1">Refresh all</button>
+              </div>
+            </div>
             <button type="button" id="cancel" class="btn" hidden>Cancel</button>
             <button type="button" id="open" class="btn" hidden>Open in LegendKeeper ↗</button>
           </div>

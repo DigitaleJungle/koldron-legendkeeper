@@ -56,12 +56,12 @@ Manifest: `"campaign": { "label": "LegendKeeper", "icon": "world", "entry": "ui/
 - State (`ui.navigate`): `p=<pageId>&t=<tabId>`. Without a page: the last page read, else the world's home page, else the first top-level page.
 - Koldron's campaign header has the button that hides the page tree (`sidebar: true`).
 - Side column: a filter and the page tree. Port `tree.js` and `PageTree`.
-- Header: title (with "Hidden" when it is), breadcrumb, tabs, Refresh all with progress and Cancel, "Offline" while offline, and **Open in LegendKeeper ↗** (`ui.openExternal`, an `app.legendkeeper.com` address).
+- Header: title (with "Hidden" when it is), breadcrumb, tabs, Refresh (its arrow offers Select pages to refresh… and Refresh all) with progress and Cancel, "Offline" while offline, and **Open in LegendKeeper ↗** (`ui.openExternal`, an `app.legendkeeper.com` address).
 - Page body: port `Blocks.svelte` to DOM rendering of text, headings, lists, tables, callouts, columns, images, infoboxes and key-value blocks. Hidden content and GM secrets are shown, marked hatched as in DM Companion. Anything else says it can't be shown here, with Open in LegendKeeper.
 - Side panel: tags, aliases and properties.
 - Images: `net.fetch` from `assets.legendkeeper.com`, kept with `storage.putFile`, shown as `blob:` URLs (the page's CSP blocks remote images).
 - Web links: links into LegendKeeper open in the browser; others show their address next to the text, as an addon can only open hosts its manifest names (`links:<host>`).
-- When the world was synced shows as text next to Refresh all (Koldron has no hover tooltips).
+- When the world was synced shows as text next to Refresh (Koldron has no hover tooltips).
 
 Sub-phases, each one shippable:
 1. Tree, text pages, side panel. (done, 0.4.0)
@@ -75,7 +75,7 @@ Icons: DM Companion uses Tabler Icons. Copy the subset the reader needs into `ui
 
 Manifest: `"preview": "ui/preview.html"`, permission `search`. Uses Koldron 0.7.5's `campaign` field on search entries: an entry of a campaign is found like that campaign's characters and opens in the reader there.
 - One entry per downloaded page per linked campaign: `id` `<campaignId>:<pageId>`, `campaign`, `name` the title, `tags` its tags and aliases, `summary` its first 300 characters of text, `text` all of the page's text (tab names, blocks and properties, map labels, timeline events and dates, board text; secrets included; at most 20,000 characters), and `state` `p=<pageId>`.
-- Each campaign keeps its entries in `<campaign>.search.json`, updated by a sync for the pages it downloads (and filled in once for pages downloaded before Phase 4). Publishing reads one file per campaign and sends all at once: after Refresh all, after an opened page changed, and after Save in Settings (a removed key's pages leave search).
+- Each campaign keeps its entries in `<campaign>.search.json`, updated by a sync for the pages it downloads (and filled in once for pages downloaded before Phase 4). Publishing reads one file per campaign and sends all at once: after a refresh, after an opened page changed, and after Save in Settings (a removed key's pages leave search).
 - Past Koldron's 50,000 entries the rest are left out (a `shortcut:` in `search.js`).
 - Preview page: the page's picture, its aliases and its first lines; Koldron's own Open opens it.
 - Highlighting search words in the reader (DM Companion's `highlights.js`) needs the query, which Koldron doesn't pass to addons. Left out unless a core hook is added later.

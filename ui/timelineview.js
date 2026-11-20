@@ -200,7 +200,7 @@ export function renderTimeline(container, { timeline, calendar, view: startView,
   }
 
   function calendarView() {
-    if (!worked) return [h("p", { className: "muted", textContent: "This timeline's calendar isn't downloaded yet. Refresh all to download it." })];
+    if (!worked) return [h("p", { className: "muted", textContent: "This timeline's calendar isn't downloaded yet. Refresh to download it." })];
     const onCalendar = events.filter((e) => e.showOnCalendar !== false);
     if (!month) {
       const first = onCalendar[0] ?? events[0];
@@ -208,7 +208,7 @@ export function renderTimeline(container, { timeline, calendar, view: startView,
       month = { year: d.year, month: d.month };
     }
     const m = worked.monthsOf(month.year)[month.month];
-    if (!m) return [h("p", { className: "muted", textContent: "This timeline's calendar isn't downloaded yet. Refresh all to download it." })];
+    if (!m) return [h("p", { className: "muted", textContent: "This timeline's calendar isn't downloaded yet. Refresh to download it." })];
     const start = worked.weekdayOf({ year: month.year, month: month.month, day: 1 });
     const byDay = new Map();
     for (const e of onCalendar) {

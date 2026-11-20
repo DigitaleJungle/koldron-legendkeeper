@@ -1,10 +1,10 @@
 // The LegendKeeper reader, a screen in the campaign's sidebar (Koldron's `campaign` page; spec 05 of DM Companion).
 // The campaign comes from the context; the place shown is the screen's state (`ui.navigate`): `p=<page>&t=<tab>`, so
-// Back and Forward step through pages and tabs. It reads the copy downloaded with Refresh all (sync.js), and asks
+// Back and Forward step through pages and tabs. It reads the copy downloaded with Refresh (sync.js), and asks
 // LegendKeeper whether an opened page changed.
 import { call, onContext, useTheme } from "./koldron.js";
 import { keyName, loadData, updateData } from "./worlds.js";
-import { calendarsFile, checkPage, indexFile, pageFile, readJson, syncWorld, treeFile } from "./sync.js";
+import { calendarsFile, checkPage, indexFile, pageFile, readJson, refreshPages, syncWorld, treeFile } from "./sync.js";
 import { ancestors, buildTree, matching, startPage } from "./tree.js";
 import { select } from "./collection.js";
 import { render } from "./blocks.js";
@@ -28,6 +28,7 @@ let links = null;
 let current = null; // the open page, as downloaded
 let place = { p: null, t: null };
 let syncing = null; // the running sync's cancel flag
+let picking = null; // the pages picked to refresh, while picking them
 const expanded = new Set();
 const autoSynced = new Set(); // campaigns downloaded on their own since the tab opened
 
@@ -100,9 +101,17 @@ function treeLevel(parent) {
         ? h("button", { type: "button", className: `twisty${open ? " open" : ""}`, ariaExpanded: String(open), ariaLabel: `${open ? "Collapse" : "Expand"} ${item.name}`, textContent: "›" })
         : h("span", { className: "twisty", ariaHidden: "true" });
       if (hasChildren) twisty.onclick = () => (expanded.has(item.id) ? expanded.delete(item.id) : expanded.add(item.id), renderTree());
-      return h("li", {}, h("div", { className: "row" }, twisty, treeLink(item)), hasChildren && open ? treeLevel(item.id) : null);
+      return h("li", {}, h("div", { className: "row" }, twisty, pickBox(item), treeLink(item)), hasChildren && open ? treeLevel(item.id) : null);
     }),
   );
+}
+
+/** While picking pages to refresh, the box that picks this one. */
+function pickBox(item) {
+  if (!picking) return null;
+  const box = h("input", { type: "checkbox", checked: picking.has(item.id), ariaLabel: `Refresh ${item.name}` });
+  box.onchange = () => (box.checked ? picking.add(item.id) : picking.delete(item.id), renderPicking());
+  return box;
 }
 
 function treeLink(item, path = null) {
@@ -118,8 +127,8 @@ function renderTree() {
   const empty = tree.byId.size === 0;
   const found = filter && !empty ? matching(tree, filter) : null;
   $("tree-empty").hidden = !empty && !(found && found.length === 0);
-  $("tree-empty").textContent = empty ? "No pages yet. Refresh all downloads the world." : "No pages match.";
-  if (found) $("tree").replaceChildren(h("ul", { className: "found" }, ...found.map((item) => h("li", {}, treeLink(item, ancestors(tree, item.id).map((a) => a.name).join(" › "))))));
+  $("tree-empty").textContent = empty ? "No pages yet. Refresh downloads the world." : "No pages match.";
+  if (found) $("tree").replaceChildren(h("ul", { className: "found" }, ...found.map((item) => h("li", { className: "row" }, pickBox(item), treeLink(item, ancestors(tree, item.id).map((a) => a.name).join(" › "))))));
   else $("tree").replaceChildren(empty ? "" : treeLevel(""));
 }
 $("filter").oninput = renderTree;
@@ -136,8 +145,9 @@ function renderBar() {
   $("crumbs").replaceChildren(...(place.p ? ancestors(tree, place.p) : []).map((a) => h("li", {}, pageLink(a.id, a.name))));
   $("badge").hidden = !current && online;
   $("badge").textContent = online ? "Read only" : "Offline";
-  $("refresh").hidden = !!syncing;
-  $("refresh").disabled = !online;
+  $("refresh-group").hidden = !!syncing || !!picking;
+  $("refresh").disabled = $("refresh-more").disabled = !online;
+  if (!online) closeMenu();
   $("cancel").hidden = !syncing;
   $("progress").hidden = !syncing;
   $("sync-info").hidden = !!syncing;
@@ -358,16 +368,19 @@ async function showPage() {
   renderPage(); // a page that wasn't downloaded and still isn't now says so
 }
 
-async function refresh() {
+/** Downloads the changed pages, every page (`{ all: true }`) or the pages picked (`{ pages }`). */
+async function refresh(how = {}) {
   if (syncing) return;
   const c = campaign;
   syncing = { cancelled: false };
   renderBar();
   $("progress").textContent = progressText(null);
   try {
-    await syncWorld(call, c, { cancel: syncing, onProgress: (p) => ($("progress").textContent = progressText(p)) });
+    const options = { cancel: syncing, onProgress: (p) => ($("progress").textContent = progressText(p)) };
+    if (how.pages) await refreshPages(call, c, how.pages, options);
+    else await syncWorld(call, c, { ...options, all: how.all });
     // The open page is downloaded again whatever its dates say.
-    if (place.p && c === campaign) await checkPage(call, c, place.p, { force: true }).catch(() => {});
+    if (!how.pages && place.p && c === campaign) await checkPage(call, c, place.p, { force: true }).catch(() => {});
   } catch (e) {
     if (!syncing.cancelled) notify(`Couldn't refresh. ${e.message} The pages already downloaded are still here.`);
   } finally {
@@ -382,13 +395,75 @@ async function refresh() {
   await arrive();
 }
 
-$("refresh").onclick = refresh;
+$("refresh").onclick = () => refresh();
+
+// ---- The arrow next to Refresh: pick pages to refresh, or refresh all -----------------------------------------------
+
+const menuItems = () => [...$("refresh-menu").querySelectorAll("button:not(:disabled)")];
+
+function openMenu() {
+  $("pick-pages").disabled = tree.byId.size === 0;
+  $("refresh-menu").hidden = false;
+  $("refresh-more").setAttribute("aria-expanded", "true");
+  menuItems()[0]?.focus();
+}
+
+function closeMenu(focusArrow = false) {
+  if ($("refresh-menu").hidden) return;
+  $("refresh-menu").hidden = true;
+  $("refresh-more").setAttribute("aria-expanded", "false");
+  if (focusArrow) $("refresh-more").focus();
+}
+
+$("refresh-more").onclick = () => ($("refresh-menu").hidden ? openMenu() : closeMenu());
+$("refresh-menu").onkeydown = (e) => {
+  const items = menuItems();
+  const at = items.indexOf(document.activeElement);
+  const to = { ArrowDown: (at + 1) % items.length, ArrowUp: (at - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[e.key];
+  if (to !== undefined) {
+    e.preventDefault();
+    items[to]?.focus();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    closeMenu(true);
+  } else if (e.key === "Tab") closeMenu();
+};
+document.addEventListener("pointerdown", (e) => !$("refresh-group").contains(e.target) && closeMenu());
+$("refresh-all").onclick = () => (closeMenu(), refresh({ all: true }));
+$("pick-pages").onclick = () => {
+  closeMenu();
+  picking = new Set();
+  renderPicking();
+  $("filter").focus();
+};
+
+/** Shows or hides picking: the boxes in the tree, how many are picked, and the header's Refresh. */
+function renderPicking() {
+  const n = picking?.size ?? 0;
+  $("picking").hidden = !picking;
+  document.body.classList.toggle("picking-pages", !!picking);
+  $("picked").textContent = n ? `${count.format(n)} ${n === 1 ? "page" : "pages"} selected` : "Select the pages to download again.";
+  $("refresh-picked").disabled = !n || !navigator.onLine;
+  if (!$("tree").contains(document.activeElement)) renderTree(); // ticking a box keeps the tree (and its focus) as it is
+  renderBar();
+}
+
+$("refresh-picked").onclick = () => {
+  const pages = [...picking];
+  picking = null;
+  renderPicking();
+  refresh({ pages });
+};
+$("stop-picking").onclick = () => {
+  picking = null;
+  renderPicking();
+};
 $("cancel").onclick = () => syncing && (syncing.cancelled = true);
 $("open").onclick = () => current && world() && openExternal(`https://${APP}/app/${world().projectId}/${current.resource.id}`);
 // The header's height, so a map fills the window below it.
 new ResizeObserver(() => document.documentElement.style.setProperty("--bar", `${$("bar").offsetHeight}px`)).observe($("bar"));
-addEventListener("online", renderBar);
-addEventListener("offline", renderBar);
+addEventListener("online", renderPicking);
+addEventListener("offline", renderPicking);
 
 /** Shows the place in the state: the campaign's start page, or the page asked for. `c` is the campaign shown. */
 let loading = null; // the campaign's world being read; contexts that arrive meanwhile wait for it
@@ -397,6 +472,8 @@ async function arrive(c) {
     campaign = c;
     shownPage = null;
     expanded.clear();
+    picking = null;
+    renderPicking();
     $("filter").value = "";
     loading = loadLinked(c)
       .then(loadWorld)
@@ -418,7 +495,7 @@ async function arrive(c) {
   call("ui.setSidebarButton", true).catch(() => {});
   await showPage();
   // A world never downloaded (just connected in Settings): download it now, once per opening (a failure says so,
-  // and Refresh all tries again).
+  // and Refresh tries again).
   if (!world()?.syncedAt && !syncing && navigator.onLine && !autoSynced.has(campaign)) {
     autoSynced.add(campaign);
     refresh();
