@@ -227,7 +227,7 @@ export function renderMap(container, { call, campaign, map, view, onView }) {
         zoomAnimation: !still,
         fadeAnimation: !still,
         markerZoomAnimation: !still,
-        // The map can't be dragged past the image's edges, so it always fills its area.
+        // The map can't be dragged past the image's edges; zoomed out further than the area, the image stays centred.
         maxBounds: bounds,
         maxBoundsViscosity: 1,
       });
@@ -259,12 +259,12 @@ export function renderMap(container, { call, campaign, map, view, onView }) {
         await showImage();
         if (!live) return;
       }
-      // Zoomed out at most so far that the image still fills the whole area; the area follows the window.
-      const fill = () => m.setMinZoom(m.getBoundsZoom(bounds, true));
+      // Zoomed out at most to half the size at which the whole image fits; the area follows the window.
+      const fill = () => m.setMinZoom(m.getBoundsZoom(bounds) - 1);
       fill();
       m.setMaxZoom(nativeZoom(image.width, image.height) + 2);
       if (view && [view.lat, view.lng, view.zoom].every(Number.isFinite)) m.setView([view.lat, view.lng], view.zoom);
-      else m.setView(bounds.getCenter(), m.getMinZoom());
+      else m.setView(bounds.getCenter(), m.getBoundsZoom(bounds, true)); // opens filling the area, as before
       m.on("moveend", () => {
         const c = m.getCenter();
         onView({ lat: c.lat, lng: c.lng, zoom: m.getZoom() });
