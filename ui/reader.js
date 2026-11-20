@@ -411,7 +411,13 @@ const menuItems = () => [...$("refresh-menu").querySelectorAll("button:not(:disa
 
 function openMenu() {
   $("pick-pages").disabled = tree.byId.size === 0;
-  $("refresh-menu").hidden = false;
+  const menu = $("refresh-menu");
+  menu.hidden = false;
+  // Under the arrow, ending at its right edge, but always inside the window (the page column would cut it off).
+  const arrow = $("refresh-more").getBoundingClientRect();
+  const margin = 8;
+  menu.style.top = `${arrow.bottom + 4}px`;
+  menu.style.left = `${Math.max(margin, Math.min(arrow.right - menu.offsetWidth, innerWidth - menu.offsetWidth - margin))}px`;
   $("refresh-more").setAttribute("aria-expanded", "true");
   menuItems()[0]?.focus();
 }
@@ -437,6 +443,7 @@ $("refresh-menu").onkeydown = (e) => {
   } else if (e.key === "Tab") closeMenu();
 };
 document.addEventListener("pointerdown", (e) => !$("refresh-group").contains(e.target) && closeMenu());
+addEventListener("resize", () => closeMenu()); // placed for the window it opened in
 $("refresh-all").onclick = () => (closeMenu(), refresh({ all: true }));
 $("pick-pages").onclick = () => {
   closeMenu();
