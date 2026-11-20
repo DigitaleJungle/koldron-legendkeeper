@@ -25,11 +25,11 @@ h3 {
   line-height: var(--leading-tight);
 }
 
-/* The mark in the text colour, as Koldron draws it in the sidebar. */
+/* The mark in the text colour, as Koldron draws it in the sidebar; about as tall as the capitals beside it. */
 .logo {
   flex: none;
-  width: 1.25em;
-  height: 1.25em;
+  width: 1.6em;
+  height: 0.8em;
   background: currentColor;
   mask: url("legendkeeper.svg") center / contain no-repeat;
 }
