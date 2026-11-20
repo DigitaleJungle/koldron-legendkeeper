@@ -482,15 +482,17 @@ $("cancel").onclick = () => syncing && (syncing.cancelled = true);
 $("pin").onclick = async () => {
   const [c, p] = [campaign, place.p];
   const pin = !pins.includes(p);
+  let saved;
   try {
     await updateData(call, (data) => {
       const list = (data.pins?.[c] ?? []).filter((id) => id !== p);
-      data.pins = { ...data.pins, [c]: pin ? [...list, p] : list };
-      if (c === campaign) pins = data.pins[c];
+      data.pins = { ...data.pins, [c]: (saved = pin ? [...list, p] : list) };
     });
   } catch (e) {
     return notify(`Couldn't ${pin ? "pin" : "unpin"} the page. ${e.message}`);
   }
+  if (c !== campaign) return;
+  pins = saved; // only once it's saved: a failed save leaves the button as it was
   renderBar();
 };
 $("open").onclick = () => current && world() && openExternal(`https://${APP}/app/${world().projectId}/${current.resource.id}`);
