@@ -1,0 +1,95 @@
+/* The LegendKeeper widget on a campaign's Home: the card (or the page, while Home is locked) shows through. Tiles as
+   DM Companion's: framed landscape pictures; the name rises over a dark fade on hover or focus. */
+html,
+body {
+  height: auto;
+  background: transparent;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 2px;
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+}
+
+.pins {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.tile {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--duration-drawer);
+}
+
+.tile img,
+.initial {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform var(--duration-drawer);
+}
+
+.initial {
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  font-weight: var(--weight-semibold);
+}
+
+.tile:hover,
+.tile:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.tile:hover img,
+.tile:focus-visible img,
+.tile:hover .initial,
+.tile:focus-visible .initial {
+  transform: scale(1.05);
+}
+
+.overlay {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--space-6) var(--space-3) var(--space-3);
+  background: linear-gradient(to top, rgb(10 12 16 / 0.75) 55%, transparent);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+  opacity: 0;
+  transform: translateY(var(--space-3));
+  transition: opacity var(--duration-drawer), transform var(--duration-drawer);
+}
+
+.tile:hover .overlay,
+.tile:focus-visible .overlay {
+  opacity: 1;
+  transform: none;
+}
+
+[data-motion="reduce"] .tile,
+[data-motion="reduce"] .tile img,
+[data-motion="reduce"] .initial,
+[data-motion="reduce"] .overlay {
+  transition: none;
+}

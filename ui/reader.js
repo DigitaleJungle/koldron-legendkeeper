@@ -30,6 +30,7 @@ let current = null; // the open page, as downloaded
 let place = { p: null, t: null };
 let syncing = null; // the running sync's cancel flag
 let picking = null; // the pages picked to refresh, while picking them
+let pins = []; // the campaign's pinned pages (Home's LegendKeeper widget)
 const expanded = new Set();
 const autoSynced = new Set(); // campaigns downloaded on their own since the tab opened
 
@@ -152,6 +153,9 @@ function renderBar() {
   $("cancel").hidden = !syncing;
   $("sync-info").textContent = w ? (w.syncedAt ? `Synced ${when.format(w.syncedAt)}` : "Not downloaded yet") : "";
   $("open").hidden = !current;
+  const pinned = !!place.p && pins.includes(place.p);
+  $("pin").hidden = !item;
+  $("pin").setAttribute("aria-pressed", String(pinned));
 }
 
 function progressText(p) {
@@ -319,6 +323,7 @@ async function loadLinked(c) {
   mapViews = data.mapViews ?? {};
   timelineView = data.timelineView ?? "list";
   boardView = data.boardView ?? "board";
+  pins = data.pins?.[c] ?? [];
   return data;
 }
 
@@ -474,6 +479,20 @@ $("stop-picking").onclick = () => {
   renderPicking();
 };
 $("cancel").onclick = () => syncing && (syncing.cancelled = true);
+$("pin").onclick = async () => {
+  const [c, p] = [campaign, place.p];
+  const pin = !pins.includes(p);
+  try {
+    await updateData(call, (data) => {
+      const list = (data.pins?.[c] ?? []).filter((id) => id !== p);
+      data.pins = { ...data.pins, [c]: pin ? [...list, p] : list };
+      if (c === campaign) pins = data.pins[c];
+    });
+  } catch (e) {
+    return notify(`Couldn't ${pin ? "pin" : "unpin"} the page. ${e.message}`);
+  }
+  renderBar();
+};
 $("open").onclick = () => current && world() && openExternal(`https://${APP}/app/${world().projectId}/${current.resource.id}`);
 // The header's height, so a map fills the window below it.
 new ResizeObserver(() => document.documentElement.style.setProperty("--bar", `${$("bar").offsetHeight}px`)).observe($("bar"));

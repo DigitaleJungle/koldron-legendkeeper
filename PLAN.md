@@ -80,12 +80,12 @@ Manifest: `"preview": "ui/preview.html"`, permission `search`. Uses Koldron 0.7.
 - Preview page: the page's picture, its aliases and its first lines; Koldron's own Open opens it.
 - Highlighting search words in the reader (DM Companion's `highlights.js`) needs the query, which Koldron doesn't pass to addons. Left out unless a core hook is added later.
 
-## Phase 5: Home widget (pinned pages)
+## Phase 5: Home widget (pinned pages) (done, 0.10.0)
 
 Manifest: `"home": { "label": "LegendKeeper", "entry": "ui/home.html" }`.
-- Context `{ campaign, width }`. Shows that campaign's pinned pages as picture tiles (the first sidebar image, else the banner, else the first letter), as many per row as the width allows. A click opens the page in the reader with Koldron's `ui.openCampaignScreen(campaign, state)` (hook B, designed, to build with this phase).
-- Pin and unpin from the reader's header.
-- No key for this campaign: one line saying to add one in Settings → Integrations, and the widget sets its height to fit. No pins: "No pinned pages."
+- Context `{ campaign, width }`. Shows that campaign's pinned pages as picture tiles (the first sidebar image, else the banner, else the first letter), as many per row as the width allows. A click opens the page in the reader with Koldron's `ui.openCampaignScreen(campaign, state)` (hook B, built with this phase).
+- Pin and unpin from the reader's header: a bookmark after the page title (filled while pinned), saved in `pins[campaign]`.
+- No key for this campaign: one line saying to add one in Settings → Integrations, and the widget sets its height to fit. Not downloaded yet: says to open LegendKeeper. No pins: "No pinned pages." with how to pin one.
 
 ## Out of scope
 

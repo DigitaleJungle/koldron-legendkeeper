@@ -32,7 +32,13 @@
       <div class="main">
         <header id="bar" class="bar">
           <div class="title-block">
-            <h1 id="title">LegendKeeper</h1>
+            <div class="title-row">
+              <h1 id="title">LegendKeeper</h1>
+              <!-- Pins the page to the campaign's Home (the LegendKeeper widget): a bookmark, filled while pinned. -->
+              <button type="button" id="pin" class="pin" aria-label="Pin to Home" aria-pressed="false" hidden>
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4z" /></svg>
+              </button>
+            </div>
             <nav aria-label="Where this page is"><ol id="crumbs" class="crumbs"></ol></nav>
           </div>
           <div class="actions">
