@@ -1,4 +1,4 @@
-// The LegendKeeper widget on a campaign's Home (Koldron's `home` page): the campaign's pinned pages (pinned in the
+// The LegendKeeper widget on a campaign's Home (Koldron's `home` page): under LegendKeeper's mark and the world's name, the campaign's pinned pages (pinned in the
 // reader's header) as picture tiles, each opening its page in the reader (`ui.openCampaignScreen`). The context says
 // which campaign and the widget's width; only pages still in the downloaded world are listed.
 import { call, onContext, useTheme } from "./koldron.js";
@@ -47,6 +47,7 @@ onContext(async (ctx) => {
     if (shown !== campaign) return;
     const names = new Map((items ?? []).map((i) => [i.id, i.name ?? ""]));
     const pinned = (data.pins?.[campaign] ?? []).filter((id) => names.has(id));
+    $("world").textContent = (key && data.worlds[campaign]?.name) || "LegendKeeper";
     if (!key || !data.worlds[campaign]) say("Add this campaign's LegendKeeper API key in Settings → Integrations → LegendKeeper to pin pages here.");
     else if (!names.size) say("The world isn't downloaded yet. Open LegendKeeper in the sidebar to download it.");
     else if (!pinned.length) say("No pinned pages. Pin a page with the bookmark next to its title in LegendKeeper.");
