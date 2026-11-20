@@ -1,8 +1,11 @@
 /* The LegendKeeper widget on a campaign's Home: the card (or the page, while Home is locked) shows through. Tiles as
    DM Companion's: framed landscape pictures; the name rises over a dark fade on hover or focus. */
+/* Never a scrollbar: the frame is as tall as what it shows, and a scrollbar while it grows would take width, change the
+   tiles per row and so the height told. */
 html,
 body {
   height: auto;
+  overflow: hidden;
   background: transparent;
 }
 
@@ -10,7 +13,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: 2px;
+  padding: var(--space-1); /* room for a tile's focus ring (2px, 2px out) inside the frame */
 }
 
 h3 {
