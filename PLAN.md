@@ -56,12 +56,12 @@ Manifest: `"campaign": { "label": "LegendKeeper", "icon": "world", "entry": "ui/
 - State (`ui.navigate`): `p=<pageId>&t=<tabId>`. Without a page: the last page read, else the world's home page, else the first top-level page.
 - Koldron's campaign header has the button that hides the page tree (`sidebar: true`).
 - Side column: a filter and the page tree. Port `tree.js` and `PageTree`.
-- Header: title (with "Hidden" when it is), breadcrumb, tabs, Refresh (its arrow offers Select pages to refresh… and Refresh all) with progress and Cancel, "Offline" while offline, and **Open in LegendKeeper ↗** (`ui.openExternal`, an `app.legendkeeper.com` address).
+- Header: title (with "Hidden" when it is), breadcrumb, tabs, Refresh (its arrow offers Select pages to refresh… and Refresh all) with progress in the notification and Cancel; when it last synced shows at the top of the arrow's menu, "Offline" while offline, and **Open in LegendKeeper ↗** (`ui.openExternal`, an `app.legendkeeper.com` address).
 - Page body: port `Blocks.svelte` to DOM rendering of text, headings, lists, tables, callouts, columns, images, infoboxes and key-value blocks. Hidden content and GM secrets are shown, marked hatched as in DM Companion. Anything else says it can't be shown here, with Open in LegendKeeper.
 - Side panel: tags, aliases and properties.
 - Images: `net.fetch` from `assets.legendkeeper.com`, kept with `storage.putFile`, shown as `blob:` URLs (the page's CSP blocks remote images).
 - Web links: links into LegendKeeper open in the browser; others show their address next to the text, as an addon can only open hosts its manifest names (`links:<host>`).
-- When the world was synced shows as text next to Refresh (Koldron has no hover tooltips).
+- When the world was synced shows at the top of the Refresh arrow's menu (Koldron has no hover tooltips).
 
 Sub-phases, each one shippable:
 1. Tree, text pages, side panel. (done, 0.4.0)

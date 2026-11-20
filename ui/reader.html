@@ -36,15 +36,14 @@
             <nav aria-label="Where this page is"><ol id="crumbs" class="crumbs"></ol></nav>
           </div>
           <div class="actions">
-            <span id="progress" class="muted" role="status" hidden></span>
             <span id="badge" class="badge" hidden></span>
-            <span id="sync-info" class="muted"></span>
             <div id="refresh-group" class="split">
               <button type="button" id="refresh" class="btn">Refresh</button>
               <button type="button" id="refresh-more" class="btn icon-only" aria-label="More ways to refresh" aria-haspopup="menu" aria-expanded="false" aria-controls="refresh-menu">
                 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6" /></svg>
               </button>
-              <div id="refresh-menu" class="menu" role="menu" aria-label="Refresh" hidden>
+              <div id="refresh-menu" class="menu" role="menu" aria-label="Refresh" aria-describedby="sync-info" hidden>
+                <p id="sync-info" class="menu-note" aria-hidden="true"></p>
                 <button type="button" id="pick-pages" role="menuitem" tabindex="-1">Select pages to refresh…</button>
                 <button type="button" id="refresh-all" role="menuitem" tabindex="-1">Refresh all</button>
               </div>

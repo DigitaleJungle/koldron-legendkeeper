@@ -17,6 +17,7 @@ import { publishSearch } from "./search.js";
 const $ = (id) => document.getElementById(id);
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const count = new Intl.NumberFormat();
+const TELL_EVERY = 4000; // ms between progress notices; Koldron's notification hides after 5 s
 /** Where "Open in LegendKeeper" and links into LegendKeeper go; the manifest's `links:` host. */
 const APP = "app.legendkeeper.com";
 
@@ -149,14 +150,11 @@ function renderBar() {
   $("refresh").disabled = $("refresh-more").disabled = !online;
   if (!online) closeMenu();
   $("cancel").hidden = !syncing;
-  $("progress").hidden = !syncing;
-  $("sync-info").hidden = !!syncing;
   $("sync-info").textContent = w ? (w.syncedAt ? `Synced ${when.format(w.syncedAt)}` : "Not downloaded yet") : "";
   $("open").hidden = !current;
 }
 
 function progressText(p) {
-  if (!p) return "Downloading…";
   return p.stage === "tree" ? `Listing pages… ${count.format(p.done)}` : `Downloading pages… ${count.format(p.done + 1)} of ${count.format(p.total)}`;
 }
 
@@ -374,15 +372,25 @@ async function refresh(how = {}) {
   const c = campaign;
   syncing = { cancelled: false };
   renderBar();
-  $("progress").textContent = progressText(null);
+  // In Koldron's notification: at the start, then at most every few seconds (before it hides), then when done.
+  notify("Downloading…");
+  let told = Date.now();
+  let downloaded = 0;
   try {
-    const options = { cancel: syncing, onProgress: (p) => ($("progress").textContent = progressText(p)) };
+    const onProgress = (p) => {
+      if (p.stage === "pages") downloaded = p.done + 1;
+      if (Date.now() - told < TELL_EVERY) return;
+      told = Date.now();
+      notify(progressText(p));
+    };
+    const options = { cancel: syncing, onProgress };
     if (how.pages) await refreshPages(call, c, how.pages, options);
     else await syncWorld(call, c, { ...options, all: how.all });
     // The open page is downloaded again whatever its dates say.
     if (!how.pages && place.p && c === campaign) await checkPage(call, c, place.p, { force: true }).catch(() => {});
+    notify(downloaded ? `Refreshed: ${count.format(downloaded)} ${downloaded === 1 ? "page" : "pages"} downloaded.` : "Refreshed: every page was up to date.");
   } catch (e) {
-    if (!syncing.cancelled) notify(`Couldn't refresh. ${e.message} The pages already downloaded are still here.`);
+    notify(syncing.cancelled ? "Refresh cancelled. The pages already downloaded are still here." : `Couldn't refresh. ${e.message} The pages already downloaded are still here.`);
   } finally {
     syncing = null;
   }
