@@ -87,6 +87,8 @@ Manifest: `"home": { "label": "LegendKeeper", "entry": "ui/home.html" }`.
 - Pin and unpin from the reader's header: a bookmark after the page title (filled while pinned), saved in `pins[campaign]`.
 - No key for this campaign: one line saying to add one in Settings → Integrations, and the widget sets its height to fit. Not downloaded yet: says to open LegendKeeper. No pins: "No pinned pages." with how to pin one.
 
+## Phase 6: Fog of war, Boards
+
 ## Out of scope
 
 - Player display and removing GM secrets: Koldron has no player display.
