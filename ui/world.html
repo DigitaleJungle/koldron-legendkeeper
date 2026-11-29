@@ -13,10 +13,12 @@
   <body>
     <div class="world">
       <p id="message" class="muted" role="status">Loading…</p>
-      <!-- Linked: the page's name with Open and Unlink, then the page. -->
+      <!-- Linked: the page's name with map-up (a location, when the page has a map), Open and Unlink, then the page;
+           each picture in it gets photo-up on hover or focus. -->
       <div id="linked" hidden>
         <div class="bar">
           <h3 id="title"></h3>
+          <button id="map" class="btn small icon-only" type="button" aria-label="Use the map as the location's map" hidden><span class="glyph" aria-hidden="true">&#xfbd3;</span></button>
           <button id="open" class="btn small" type="button">Open</button>
           <button id="unlink" class="btn small" type="button">Unlink</button>
         </div>

@@ -57,8 +57,30 @@ export function pagePicture(resource) {
   return property ?? banner ?? null;
 }
 
+/** The image of a downloaded page's first map tab (in the page's tab order) as an address, or null without one: a
+ *  map without an image, or an older one only in tiles. */
+export function mapPicture(page) {
+  const byRank = (a, b) => ((a.rank ?? "") < (b.rank ?? "") ? -1 : (a.rank ?? "") > (b.rank ?? "") ? 1 : 0);
+  const doc = [...(page?.resource?.documents ?? [])].sort(byRank).find((d) => d.type === "map");
+  return (doc && page.maps?.[doc.id]?.image?.url) || null;
+}
+
 /** One blob: URL per picture file for as long as the page is open, so drawing a page again doesn't copy it again. */
 const shown = new Map();
+
+/** The picture at `address` (an ArrayBuffer): the kept copy, else downloaded and kept; null when it isn't one the
+ *  addon can fetch. */
+export async function imageBytes(call, campaign, address) {
+  const file = imageFile(campaign, address);
+  if (!file) return null;
+  let bytes = await call("storage.getFile", file.name);
+  if (!bytes) {
+    bytes = await call("net.fetch", address);
+    // Shown either way; one too big to keep (storage.putFile's 50 MB) just isn't there offline.
+    await call("storage.putFile", file.name, bytes.slice(0)).catch(() => {});
+  }
+  return bytes;
+}
 
 /** The picture at `address` as a blob: URL, downloaded the first time; null when it can't be shown. */
 // shortcut: a picture replaced in LegendKeeper leaves its old file behind; Remove (or a key for another world) clears them.
@@ -66,15 +88,7 @@ export function imageUrl(call, campaign, address) {
   const file = imageFile(campaign, address);
   if (!file) return Promise.resolve(null);
   if (!shown.has(file.name)) {
-    const url = (async () => {
-      let bytes = await call("storage.getFile", file.name);
-      if (!bytes) {
-        bytes = await call("net.fetch", address);
-        // Shown either way; one too big to keep (storage.putFile's 50 MB) just isn't there offline.
-        await call("storage.putFile", file.name, bytes.slice(0)).catch(() => {});
-      }
-      return URL.createObjectURL(new Blob([bytes], { type: file.type }));
-    })();
+    const url = imageBytes(call, campaign, address).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: file.type })));
     shown.set(file.name, url);
     url.catch(() => shown.delete(file.name)); // a failed download is tried again next time
   }

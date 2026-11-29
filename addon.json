@@ -8,6 +8,7 @@
     "secrets",
     "search",
     "campaigns:read",
+    "world:write",
     "net:www.legendkeeper.com",
     "net:assets.legendkeeper.com",
     "net:tiles.legendkeeper.com",
@@ -32,7 +33,7 @@
   },
   "world": {
     "label": "LegendKeeper",
-    "icon": "world",
+    "icon": "ui/legendkeeper.svg",
     "entry": "ui/world.html"
   }
 }

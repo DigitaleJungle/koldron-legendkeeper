@@ -1,10 +1,13 @@
 // The LegendKeeper tab of a Koldron NPC's or location's editor (Koldron's `world` page). The context says which entry
 // (`{ campaign, kind, id, name }`). Linked: the page's name with Open (in the reader, `ui.openCampaignScreen`) and
 // Unlink, then the page as the search preview draws it. Not linked: a search over the world's pages, starting at the
-// entry's name; picking one links it. Links are kept in storage (`links`, worlds.js); Koldron stores nothing.
+// entry's name; picking one links it. Links are kept in storage (`links`, worlds.js); Koldron stores nothing. Each
+// picture of the linked page gets photo-up: an NPC's portrait, or added to a location's images; a location linked to a
+// page with a map gets map-up: its map (`world.setPicture`).
 import { call, onContext, useTheme } from "./koldron.js";
 import { entryKey, keyName, loadData, setLink, updateData } from "./worlds.js";
-import { readJson, treeFile } from "./sync.js";
+import { pageFile, readJson, treeFile } from "./sync.js";
+import { imageBytes, imageFile, mapPicture } from "./images.js";
 import { ancestors, buildTree, matching } from "./tree.js";
 import { drawPage, h } from "./pageview.js";
 
@@ -63,12 +66,47 @@ async function draw(key) {
   $("open").onclick = () => call("ui.openCampaignScreen", campaign, `p=${page}`).catch((e) => fail(`Couldn't open the page. ${e.message}`));
   $("unlink").onclick = () => link(null);
   $("unlink").setAttribute("aria-label", `Unlink ${item?.name || "the page"}`);
+  $("map").hidden = true;
   show("linked");
-  const nodes = item ? await drawPage(campaign, page) : null;
+  const [nodes, downloaded] = item ? await Promise.all([drawPage(campaign, page), readJson(call, pageFile(campaign, page)).catch(() => null)]) : [null, null];
   if (drawn !== key) return;
   $("page").replaceChildren(
     ...(nodes ?? [h("p", { className: "muted", textContent: item ? "This page isn't downloaded yet." : "This page isn't in the world any more." })]),
   );
+  const map = kind === "location" ? mapPicture(downloaded) : null;
+  $("map").hidden = !map || !imageFile(campaign, map);
+  $("map").onclick = () => usePicture("map", map, $("map"));
+  for (const box of $("page").querySelectorAll(".picture[data-url]")) {
+    const img = box.querySelector("img");
+    const add = () => {
+      const label = kind === "npc" ? "Use as the NPC's portrait" : "Add to the location's images";
+      const button = h("button", { type: "button", className: "use btn small icon-only", ariaLabel: label }, h("span", { className: "glyph", ariaHidden: "true", textContent: String.fromCodePoint(0xf38b) }));
+      button.onclick = () => usePicture(kind === "npc" ? "portrait" : "image", box.dataset.url, button);
+      box.append(button);
+    };
+    // Only on a picture that shows (one that can't be loaded can't be used either).
+    if (img?.complete && img.naturalWidth) add();
+    else img?.addEventListener("load", add, { once: true });
+  }
+}
+
+const DONE = { portrait: "Portrait set.", image: "Picture added to the location's images.", map: "Map set." };
+
+/** Stores the picture at `address` for the entry open, in `slot` ("portrait", "image" or "map"). */
+async function usePicture(slot, address, button) {
+  const { campaign, kind, id } = ctx;
+  $("error").hidden = true;
+  button.disabled = true;
+  try {
+    const bytes = await imageBytes(call, campaign, address);
+    if (!bytes) throw new Error("It isn't on LegendKeeper's own host.");
+    await call("world.setPicture", campaign, kind, id, slot, bytes);
+    call("ui.notify", DONE[slot]).catch(() => {});
+  } catch (e) {
+    fail(`Couldn't use the picture. ${e.message}`);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 /** Links the entry to `page`, or unlinks it (null), then draws it again. */

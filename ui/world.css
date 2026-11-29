@@ -55,3 +55,34 @@ body {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
+
+@font-face {
+  font-family: "tabler-icons";
+  src: url("vendor/tabler/tabler-icons-300.woff2") format("woff2");
+  font-display: block;
+}
+
+.glyph {
+  font-family: "tabler-icons";
+  font-size: var(--text-lg);
+  font-style: normal;
+  line-height: 1;
+}
+
+/* Photo-up on a picture: in its top-right corner, shown while the picture is hovered or the button has the focus. */
+#page .picture {
+  position: relative;
+  width: fit-content;
+}
+
+#page .use {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  opacity: 0;
+}
+
+#page .picture:hover .use,
+#page .use:focus-visible {
+  opacity: 1;
+}

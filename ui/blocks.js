@@ -52,7 +52,9 @@ function image(url, alt, ctx) {
     },
     () => (note.textContent = "The picture couldn't be loaded."),
   );
-  return h("div", { className: "picture" }, img, note);
+  const box = h("div", { className: "picture" }, img, note);
+  box.dataset.url = url; // for an action on the picture (the NPC and location tab's)
+  return box;
 }
 
 /** A titled block: the kinds that can also be page properties. */
