@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyKeys, linkWorld, unlink, updateData } from "./worlds.js";
+import { applyKeys, linkWorld, setLink, unlink, updateData } from "./worlds.js";
 
 describe("updating saved data", () => {
   it("runs changes one after another, so neither undoes the other", async () => {
@@ -26,8 +26,16 @@ describe("linked worlds", () => {
   });
 
   it("unlinks one campaign only", () => {
-    const data = { worlds: { a: 1, b: 2 }, pins: { a: ["x"] }, lastPage: { b: "y" }, other: true };
-    expect(unlink(data, "a")).toEqual({ worlds: { b: 2 }, pins: {}, lastPage: { b: "y" }, other: true });
+    const data = { worlds: { a: 1, b: 2 }, pins: { a: ["x"] }, lastPage: { b: "y" }, links: { a: { "npc:n": "p" } }, other: true };
+    expect(unlink(data, "a")).toEqual({ worlds: { b: 2 }, pins: {}, lastPage: { b: "y" }, links: {}, other: true });
+  });
+
+  it("links an NPC or location to a page, and unlinks it", () => {
+    const data = { links: { b: { "npc:n": "q" } } };
+    setLink(data, "a", "npc", "n", "p");
+    setLink(data, "a", "location", "l", "r");
+    setLink(data, "a", "location", "l", null);
+    expect(data.links).toEqual({ a: { "npc:n": "p" }, b: { "npc:n": "q" } });
   });
 });
 

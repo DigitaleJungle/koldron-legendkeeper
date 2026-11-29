@@ -1,0 +1,57 @@
+/* The LegendKeeper tab of an NPC's or location's editor in Koldron: fills the tab's panel, which shows through, and
+   scrolls inside. */
+html,
+body {
+  background: transparent;
+}
+
+.world {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  overflow: auto;
+  padding: var(--space-1); /* room for focus rings inside the frame */
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.bar h3 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+#picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.results button {
+  display: block;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.results button:hover {
+  background: var(--color-surface-sunken);
+}
+
+.results .path {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

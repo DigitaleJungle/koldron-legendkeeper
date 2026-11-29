@@ -1,10 +1,22 @@
-// The campaigns' linked worlds, saved with storage.*: `worlds[campaignId] = { projectId, name, syncedAt, homeId }`.
+// The campaigns' linked worlds, saved with storage.*: `worlds[campaignId] = { projectId, name, syncedAt, homeId }`;
+// the LegendKeeper page each of a campaign's NPCs and locations links to: `links[campaignId]["npc:<id>"] = pageId`.
 // Each campaign's API key is the secret `key-<campaignId>`, never in storage; its downloaded pages are the addon's
 // files named `<campaignId>.…`. `call` is koldron.js's, passed in so this runs in tests.
 
 export const keyName = (campaign) => `key-${campaign}`;
 
-export const emptyData = () => ({ worlds: {}, pins: {}, lastPage: {} });
+export const emptyData = () => ({ worlds: {}, pins: {}, lastPage: {}, links: {} });
+
+/** The key of a campaign's NPC or location (`kind`: "npc" or "location") in `links`. */
+export const entryKey = (kind, id) => `${kind}:${id}`;
+
+/** Links a campaign's NPC or location to a page, or unlinks it (`page` null), in `data`. */
+export function setLink(data, campaign, kind, id, page) {
+  const links = { ...data.links?.[campaign] };
+  if (page) links[entryKey(kind, id)] = page;
+  else delete links[entryKey(kind, id)];
+  data.links = { ...data.links, [campaign]: links };
+}
 
 export async function loadData(call) {
   return { ...emptyData(), ...((await call("storage.get")) ?? {}) };
@@ -33,10 +45,10 @@ export function linkWorld(before, found) {
   };
 }
 
-/** `data` without anything of the campaign: its world, pins and last page read. */
+/** `data` without anything of the campaign: its world, pins, last page read and links. */
 export function unlink(data, campaign) {
   const drop = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([id]) => id !== campaign));
-  return { ...data, worlds: drop(data.worlds), pins: drop(data.pins), lastPage: drop(data.lastPage) };
+  return { ...data, worlds: drop(data.worlds), pins: drop(data.pins), lastPage: drop(data.lastPage), links: drop(data.links) };
 }
 
 /** Deletes a campaign's downloaded files (pages, tree, pictures). */

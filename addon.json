@@ -29,5 +29,10 @@
   "home": {
     "label": "LegendKeeper",
     "entry": "ui/home.html"
+  },
+  "world": {
+    "label": "LegendKeeper",
+    "icon": "world",
+    "entry": "ui/world.html"
   }
 }

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>LegendKeeper link</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="page.css" />
+    <link rel="stylesheet" href="preview.css" />
+    <link rel="stylesheet" href="world.css" />
+    <script type="module" src="world.js"></script>
+  </head>
+  <body>
+    <div class="world">
+      <p id="message" class="muted" role="status">Loading…</p>
+      <!-- Linked: the page's name with Open and Unlink, then the page. -->
+      <div id="linked" hidden>
+        <div class="bar">
+          <h3 id="title"></h3>
+          <button id="open" class="btn small" type="button">Open</button>
+          <button id="unlink" class="btn small" type="button">Unlink</button>
+        </div>
+        <div id="page" class="preview"></div>
+      </div>
+      <!-- Not linked: a search over the world's pages; picking one links it. -->
+      <div id="picker" hidden>
+        <label for="search" class="sr-only">Find a LegendKeeper page</label>
+        <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Find a LegendKeeper page" />
+        <ul id="results" class="results" aria-label="LegendKeeper pages"></ul>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </div>
+  </body>
+</html>
