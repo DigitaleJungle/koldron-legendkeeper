@@ -1,27 +1,10 @@
-/* A Settings panel: the dialog shows through, and the app sizes the frame to the content. */
-html,
-body {
-  height: auto;
-  background: transparent;
-}
-
-.settings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: 2px;
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
+/* The Integrations panel; the rest of its look is the app's (/_koldron/koldron.css). */
 .campaigns {
   display: flex;
   flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .campaign {

@@ -24,7 +24,7 @@ function h(tag, props = {}, ...children) {
 }
 
 function buildRow(campaign) {
-  const button = (text, label) => h("button", { type: "button", className: "btn small", textContent: text, ariaLabel: `${label} for ${campaign.name}` });
+  const button = (text, label) => h("button", { type: "button", className: "btn btn-small", textContent: text, ariaLabel: `${label} for ${campaign.name}` });
   const el = {
     world: h("span", { className: "world" }),
     saved: h("span", { className: "row" }),
