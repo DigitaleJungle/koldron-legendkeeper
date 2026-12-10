@@ -2,8 +2,9 @@
   "api": 1,
   "id": "legendkeeper",
   "name": "LegendKeeper",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "license": "MPL-2.0",
+  "github": "https://github.com/DigitaleJungle/koldron-legendkeeper",
   "permissions": [
     "secrets",
     "search",
